@@ -88,6 +88,7 @@ namespace Era
         {
             var args=Environment.GetCommandLineArgs();
             if(Automated&&Array.IndexOf(args,"--smoke-update29")>=0){gameObject.AddComponent<Update29Diagnostics>();return;}
+            if(Automated&&Array.IndexOf(args,"--smoke-creature-library")>=0){gameObject.AddComponent<CreatureLibraryDiagnostics>();return;}
             if(Automated&&Array.IndexOf(args,"--smoke-golem-tree")>=0){gameObject.AddComponent<GolemTreeDiagnostics>();return;}
             if(Automated&&Array.IndexOf(args,"--smoke-world-tree")>=0){gameObject.AddComponent<WorldTreeDiagnostics>();return;}
             if(Automated&&Array.IndexOf(args,"--smoke-polish")>=0){gameObject.AddComponent<PolishDiagnostics>();return;}

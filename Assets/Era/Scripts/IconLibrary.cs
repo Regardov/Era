@@ -45,8 +45,9 @@ namespace Era
         public static bool HasSuppliedItemArt(int item)=>Cell(item,out _,out _);
         static readonly Texture2D[] ItemTextures=new Texture2D[ItemCatalog.Count];
         public static readonly ItemId[] SuppliedObjects={ItemId.SharpBlade,ItemId.SteelShield,ItemId.GoldenCoin,ItemId.StoutHeart,ItemId.SpikedGloves,ItemId.WingedBoots,ItemId.Hourglass,ItemId.HeartyMeal,ItemId.SmallPotion,ItemId.BeginnersLuck};
-        public static bool HasSuppliedObject(int item)=>System.Array.IndexOf(SuppliedObjects,(ItemId)item)>=0;
-        public static string ItemResourcePath(int item)=>"Items/"+(HasSuppliedObject(item)?"v029/":"v025/")+(ItemId)item;
+        public static readonly ItemId[] UserSuppliedObjects={ItemId.SharpBlade,ItemId.SteelShield,ItemId.GoldenCoin,ItemId.StoutHeart,ItemId.SpikedGloves,ItemId.WingedBoots,ItemId.Hourglass,ItemId.HeartyMeal,ItemId.SmallPotion,ItemId.BeginnersLuck,ItemId.FrostBell,ItemId.VenomNeedle,ItemId.SerratedCoin,ItemId.ThunderRod,ItemId.RetaliationSeal,ItemId.SoulJar,ItemId.PowderKeg,ItemId.RicochetSeed,ItemId.FlameBlade,ItemId.IceCore,ItemId.AshGarden,ItemId.BloodCompass,ItemId.ExecutionLedger,ItemId.EchoChamber,ItemId.Alternator,ItemId.KineticSpool,ItemId.GlacialPrison,ItemId.Capacitor,ItemId.WarDrum,ItemId.HuntingPack,ItemId.MirrorShard,ItemId.OrbitalSaw,ItemId.Thunderstep,ItemId.SacrificialBrazier,ItemId.MiserFuse,ItemId.VoidAnchor,ItemId.PhoenixAsh,ItemId.PlagueDoctor,ItemId.RedThread,ItemId.SpellLoom,ItemId.StormAmulet,ItemId.Necronomicon,ItemId.Chronosphere,ItemId.ChaosPortal,ItemId.CrownOfGreed,ItemId.DragonBreath,ItemId.SteamValve,ItemId.StormConductor,ItemId.SepticWound,ItemId.ShatterLens};
+        public static bool HasSuppliedObject(int item)=>System.Array.IndexOf(UserSuppliedObjects,(ItemId)item)>=0;
+        public static string ItemResourcePath(int item)=>"Items/"+(ItemCatalog.IsAvailable(item)?"v031/":"v025/")+(ItemId)item;
         public static Texture2D ItemTexture(int item)
         {
             if(item<0||item>=ItemCatalog.Count)return null;

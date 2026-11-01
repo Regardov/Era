@@ -15,8 +15,8 @@ namespace Era.Editor
         public static int Run()
         {
             count=0;var hashes=new HashSet<string>();int active=0;
-            var supplied=JsonUtility.FromJson<SuppliedManifest>("{\"items\":"+File.ReadAllText("ArtSource/Items/v0.29/manifest.json")+"}");
-            Check(supplied.items.Length==10&&IconLibrary.SuppliedObjects.Length==10,"exactly ten supplied replacement objects");
+            var supplied=JsonUtility.FromJson<NewItemArtwork.Manifest>(File.ReadAllText(NewItemArtwork.Root+"runtime-manifest.json"));
+            Check(supplied.items.Length==116&&IconLibrary.UserSuppliedObjects.Length==50,"50 supplied and 66 generated active item icons");
             using(var sha=SHA256.Create())for(int item=0;item<ItemCatalog.Count;item++)
             {
                 string name=((ItemId)item).ToString(),png="Assets/Era/Resources/"+IconLibrary.ItemResourcePath(item)+".png",svg="ArtSource/Items/v0.25/"+name+".svg";
@@ -25,10 +25,10 @@ namespace Era.Editor
                 Check(texture.name==name&&texture.width==256&&texture.height==256&&sprite.texture==texture,"stable item mapping and full resolution: "+name);
                 Check(IconLibrary.ItemUV(item)==new Rect(0,0,1,1),"no cropped card or atlas rectangle: "+name);
                 Check(hashes.Add(BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(png)))),"distinct rendered artwork: "+name);
-                if(IconLibrary.HasSuppliedObject(item))
+                if(ItemCatalog.IsAvailable(item))
                 {
                     var original=Array.Find(supplied.items,p=>p.item==name);
-                    Check(original!=null&&BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(png))).Replace("-","").ToLowerInvariant()==original.sha256,"selected cutout PNG and item identity: "+name);
+                    Check(original!=null&&BitConverter.ToString(sha.ComputeHash(File.ReadAllBytes(png))).Replace("-","").ToLowerInvariant()==original.runtimeSha256,"selected PNG and item identity: "+name);
                 }
                 int visible=0,transparent=0,minX=256,minY=256,maxX=0,maxY=0;var pixels=texture.GetPixels32();bool border=true;
                 for(int y=0;y<256;y++)for(int x=0;x<256;x++)

@@ -33,7 +33,7 @@ namespace Era.Editor
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             PlayerSettings.companyName = "Era Studio";
             PlayerSettings.productName = "ERA - Rift";
-            PlayerSettings.bundleVersion = "0.30.0";
+            PlayerSettings.bundleVersion = "0.31.0";
             PlayerSettings.defaultScreenWidth = 1600;
             PlayerSettings.defaultScreenHeight = 900;
             PlayerSettings.fullScreenMode = FullScreenMode.Windowed;
@@ -61,7 +61,7 @@ namespace Era.Editor
             if(waterShader==null||stillWater==null)throw new Exception("Missing transparent water shader");
             for(int i=0;i<included.arraySize;i++)if(included.GetArrayElementAtIndex(i).objectReferenceValue==stillWater)stillIncluded=true;
             if(!stillIncluded){included.InsertArrayElementAtIndex(included.arraySize);included.GetArrayElementAtIndex(included.arraySize-1).objectReferenceValue=stillWater;graphics.ApplyModifiedPropertiesWithoutUndo();}
-            IconBuilder.Prepare();PrepareItemArtwork();ItemArtworkBuilder.Prepare();SuppliedItemArtwork.Prepare();SurfaceTextureBuilder.Prepare();FeedbackPrefabBuilder.Prepare();KayKitImporter.Prepare();PrepareMusic();
+            IconBuilder.Prepare();PrepareItemArtwork();ItemArtworkBuilder.Prepare();NewItemArtwork.Prepare();SurfaceTextureBuilder.Prepare();FeedbackPrefabBuilder.Prepare();KayKitImporter.Prepare();PrepareMusic();
             PrepareCharacterPrefabs();ActorArtBuilder.Prepare();FacetedArtBuilder.Prepare();WeaponAssetBuilder.Prepare();EchoWandBuilder.Prepare();RoguelikeArtBuilder.Prepare();BlenderCharacterImporter.Prepare();BlenderCharacterImporter.Prepare(true);ArcherAnimationImporter.PrepareIfAvailable();AuraWeaverImporter.PrepareLumen();CharacterBodyBuilder.Prepare();GolemImporter.Prepare();WorldTreeImporter.Prepare();
             if(UnityEngine.Object.FindAnyObjectByType<WorldEnvironment>()==null)
             {
@@ -154,7 +154,7 @@ namespace Era.Editor
         public static void BuildWindows()
         {
             PrepareProject();
-            SimulationChecks.Run();WorldTreeChecks.Run();GolemTreeChecks.Run();
+            SimulationChecks.Run();WorldTreeChecks.Run();GolemTreeChecks.Run();CreatureLibraryChecks.Run();
             string output="Builds/Windows";var args=Environment.GetCommandLineArgs();int at=Array.IndexOf(args,"--era-output");if(at>=0&&at+1<args.Length)output=Path.GetFullPath(args[at+1]);Directory.CreateDirectory(output);
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions {
                 scenes = new[] { ScenePath }, locationPathName = Path.Combine(output,"Era.exe"),

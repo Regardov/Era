@@ -1,4 +1,4 @@
-param([string]$Version='0.30.0')
+param([string]$Version='0.31.0')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $eraProject=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -15,6 +15,11 @@ if([version]$Version -ge [version]'0.29.2'){
     $eraGolemPath=Join-Path $eraProject 'Artifacts/GolemTree-v0292/golem-tree-runtime.json'
     $eraGolem=Get-Content -LiteralPath $eraGolemPath -Raw | ConvertFrom-Json
     if(-not $eraGolem.ok -or $eraGolem.version -ne $Version -or (Get-Item $eraGolemPath).LastWriteTime -lt (Get-Item (Join-Path $eraBuild 'Era_Data/Managed/Assembly-CSharp.dll')).LastWriteTime){throw 'Fresh golem / root runtime validation required'}
+}
+if([version]$Version -ge [version]'0.30.0'){
+    $eraCreaturePath=Join-Path $eraProject 'Artifacts/Creatures-v030-runtime/creature-library-runtime.json'
+    $eraCreature=Get-Content -LiteralPath $eraCreaturePath -Raw | ConvertFrom-Json
+    if(-not $eraCreature.ok -or $eraCreature.version -ne $Version -or (Get-Item $eraCreaturePath).LastWriteTime -lt (Get-Item (Join-Path $eraBuild 'Era_Data/Managed/Assembly-CSharp.dll')).LastWriteTime){throw 'Fresh creature locomotion / combat validation required'}
 }
 $eraFiles=[Collections.Generic.List[object]]::new()
 foreach($eraTop in @('Era.exe','UnityPlayer.dll','UnityCrashHandler64.exe','Era_Data','MonoBleedingEdge','D3D12')){

@@ -1,4 +1,4 @@
-param([string]$Archive='Releases/v0.30.0/Era-Windows.zip')
+param([string]$Archive='Releases/v0.31.0/Era-Windows.zip')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $eraProject=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path

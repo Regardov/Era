@@ -1,0 +1,1034 @@
+[
+  {
+    "item": "SharpBlade",
+    "name": "Sharp Blade",
+    "nameRu": "Острый клинок",
+    "effect": "+10% damage.",
+    "effectRu": "+10% урона.",
+    "available": true
+  },
+  {
+    "item": "SwiftBoots",
+    "name": "Swift Boots",
+    "nameRu": "Быстрые ботинки",
+    "effect": "+10% movement speed.",
+    "effectRu": "+10% скорости бега.",
+    "available": true
+  },
+  {
+    "item": "StoutHeart",
+    "name": "Stout Heart",
+    "nameRu": "Крепкое сердце",
+    "effect": "+10% base maximum health.",
+    "effectRu": "+10% текущего максимума ХП без бонуса ауры.",
+    "available": true
+  },
+  {
+    "item": "SteelShield",
+    "name": "Steel Shield",
+    "nameRu": "Стальной щит",
+    "effect": "Gain 35 shield.",
+    "effectRu": "Получить 35 щита.",
+    "available": true
+  },
+  {
+    "item": "Hourglass",
+    "name": "Hourglass",
+    "nameRu": "Песочные часы",
+    "effect": "+5.5% ability recharge speed.",
+    "effectRu": "+5,5% скорости восстановления способностей.",
+    "available": true
+  },
+  {
+    "item": "GoldenCoin",
+    "name": "Golden Coin",
+    "nameRu": "Золотая монета",
+    "effect": "+10% gold gain.",
+    "effectRu": "+10% получаемого золота.",
+    "available": true
+  },
+  {
+    "item": "BeginnersLuck",
+    "name": "Beginner's Luck",
+    "nameRu": "Удача новичка",
+    "effect": "+7.5 percentage points of luck.",
+    "effectRu": "+7,5 процентного пункта удачи.",
+    "available": true
+  },
+  {
+    "item": "HeartyMeal",
+    "name": "Hearty Meal",
+    "nameRu": "Сытный обед",
+    "effect": "Regenerate 1 HP each second.",
+    "effectRu": "Регенерация +1 ХП/с.",
+    "available": true
+  },
+  {
+    "item": "SmallPotion",
+    "name": "Small Potion",
+    "nameRu": "Малое зелье",
+    "effect": "+15% healing power.",
+    "effectRu": "+15% силы лечения.",
+    "available": true
+  },
+  {
+    "item": "DoubleShot",
+    "name": "Double Shot",
+    "nameRu": "Дабл-шот",
+    "effect": "+1 projectile per volley. Two copies give three projectiles.",
+    "effectRu": "+1 снаряд к каждой атаке оружия. Два подбора дают 3 снаряда: посох сразу, меч и копьё очередью.",
+    "available": true
+  },
+  {
+    "item": "SpikedGloves",
+    "name": "Spiked Gloves",
+    "nameRu": "Шипованные перчатки",
+    "effect": "+6% critical chance.",
+    "effectRu": "+6% шанса критического удара.",
+    "available": true
+  },
+  {
+    "item": "WingedBoots",
+    "name": "Winged Boots",
+    "nameRu": "Крылатые ботинки",
+    "effect": "+8% speed and +5% evasion.",
+    "effectRu": "+8% скорости бега и +5% уклонения.",
+    "available": true
+  },
+  {
+    "item": "TrueSight",
+    "name": "True Sight",
+    "nameRu": "Точный прицел",
+    "effect": "+20% critical damage.",
+    "effectRu": "+20% критического урона.",
+    "available": true
+  },
+  {
+    "item": "BookOfKnowledge",
+    "name": "Book of Knowledge",
+    "nameRu": "Книга знаний",
+    "effect": "Upgrade a random equipped weapon. At max level gain 25% of the next level's XP requirement, at least 60 XP.",
+    "effectRu": "Улучшает случайное оружие на уровень. Если всё улучшено — 25% опыта до следующего уровня, минимум 60.",
+    "available": true
+  },
+  {
+    "item": "FireSphere",
+    "name": "Fire Sphere",
+    "nameRu": "Огненная сфера",
+    "effect": "Every 4 s, burn enemies within 4 m for 8 damage/s for 3 s.",
+    "effectRu": "Каждые 4 с поджигает врагов в 4 м: 8 урона/с на 3 с.",
+    "available": false
+  },
+  {
+    "item": "Magnet",
+    "name": "Magnet",
+    "nameRu": "Магнит",
+    "effect": "+25% pickup radius.",
+    "effectRu": "+25% радиуса подбора.",
+    "available": true
+  },
+  {
+    "item": "FlameBlade",
+    "name": "Flame Blade",
+    "nameRu": "Клинок пламени",
+    "effect": "Hits burn for 9 damage/s for 3 s. Up to 5 burn stacks.",
+    "effectRu": "Попадания поджигают на 3 с: 9 урона/с, до 5 слоёв горения.",
+    "available": true
+  },
+  {
+    "item": "IceCore",
+    "name": "Ice Core",
+    "nameRu": "Ледяное ядро",
+    "effect": "Hits chill for 2 s, slowing movement by 35%.",
+    "effectRu": "Попадания охлаждают на 2 с и замедляют на 35%.",
+    "available": true
+  },
+  {
+    "item": "StormAmulet",
+    "name": "Storm Amulet",
+    "nameRu": "Грозовой амулет",
+    "effect": "Every fourth hit shocks a second enemy for 36 damage.",
+    "effectRu": "Каждое 4-е попадание бьёт второго врага молнией на 36 урона и оставляет заряд.",
+    "available": true
+  },
+  {
+    "item": "Necronomicon",
+    "name": "Necronomicon",
+    "nameRu": "Некрономикон",
+    "effect": "Every third kill sends a spirit through up to 3 enemies.",
+    "effectRu": "Каждое 3-е убийство выпускает духа: 35 урона по трём соседним врагам.",
+    "available": true
+  },
+  {
+    "item": "Chronosphere",
+    "name": "Chronosphere",
+    "nameRu": "Хроносфера",
+    "effect": "Every 12 s freezes enemies within 9 m for 3 s.",
+    "effectRu": "Каждые 12 с замораживает врагов в 9 м на 3 с.",
+    "available": true
+  },
+  {
+    "item": "ChaosPortal",
+    "name": "Chaos Portal",
+    "nameRu": "Портал хаоса",
+    "effect": "Every 6 s opens a 3 s vortex at the nearest enemy.",
+    "effectRu": "Каждые 6 с открывает воронку на 3 с у ближайшего врага; стягивает цели в 5 м.",
+    "available": true
+  },
+  {
+    "item": "CrownOfGreed",
+    "name": "Crown of Greed",
+    "nameRu": "Корона жадности",
+    "effect": "+25% gold and XP, but take 20% more damage. Every 100 gold collected releases a 60-damage nova.",
+    "effectRu": "+25% золота и опыта, но входящий урон +20%. Каждые 100 подобранных золотых выпускают волну на 60 урона в 7 м.",
+    "available": true
+  },
+  {
+    "item": "DragonBreath",
+    "name": "Dragon Breath",
+    "nameRu": "Драконий дух",
+    "effect": "Every 7 s burns a forward cone for 60 damage and ignites it.",
+    "effectRu": "Каждые 7 с выдыхает пламя в конусе 10 м: 60 урона и горение.",
+    "available": true
+  },
+  {
+    "item": "AngelWings",
+    "name": "Angel Wings",
+    "nameRu": "Ангельские крылья",
+    "effect": "Two air jumps; landing after an air jump releases a holy wave.",
+    "effectRu": "Даёт 2 воздушных прыжка. Приземление после воздушного прыжка выпускает волну на 55 урона в 6 м.",
+    "available": true
+  },
+  {
+    "item": "InfinitePower",
+    "name": "Infinite Power",
+    "nameRu": "Бесконечная мощь",
+    "effect": "Every 20 kills permanently adds 3% damage for the run. Copies have diminishing returns.",
+    "effectRu": "Каждые 20 ваших убийств навсегда до конца забега добавляют 3% урона. Повторы имеют убывающую отдачу.",
+    "available": true
+  },
+  {
+    "item": "BlackHole",
+    "name": "Black Hole",
+    "nameRu": "Чёрная дыра",
+    "effect": "Every 10 s creates a singularity: pulls, then implodes after 3 s for 180 damage.",
+    "effectRu": "Каждые 10 с создаёт сингулярность: 3 с стягивает врагов и схлопывается на 180 урона.",
+    "available": true
+  },
+  {
+    "item": "Rebirth",
+    "name": "Rebirth",
+    "nameRu": "Перерождение",
+    "effect": "One automatic revival. Consuming it permanently adds 25% damage.",
+    "effectRu": "Один автоматический подъём с 55% ХП. Потраченный заряд навсегда даёт +25% урона.",
+    "available": true
+  },
+  {
+    "item": "TimeMaster",
+    "name": "Time Master",
+    "nameRu": "Повелитель времени",
+    "effect": "Weapon hits echo after 1 s for 20% damage, without triggering more echoes.",
+    "effectRu": "Попадания оружия повторяются через 1 с на 20% урона; эхо не запускает новое эхо.",
+    "available": true
+  },
+  {
+    "item": "RealityCube",
+    "name": "Reality Cube",
+    "nameRu": "Куб реальности",
+    "effect": "Every 12 s alternates an assault phase with a healing sanctuary phase.",
+    "effectRu": "Каждые 12 с меняет закон мира: штурм даёт двойной залп; убежище блокирует автоатаки, лечит 3% ХП/с и заряжает взрыв из лечения.",
+    "available": true
+  },
+  {
+    "item": "CopperSpring",
+    "name": "Copper Spring",
+    "nameRu": "Медная пружина",
+    "effect": "+10% attack speed.",
+    "effectRu": "+10% скорости автоатак.",
+    "available": true
+  },
+  {
+    "item": "Spyglass",
+    "name": "Spyglass",
+    "nameRu": "Подзорная труба",
+    "effect": "+3 m weapon range.",
+    "effectRu": "+3 м дальности оружия.",
+    "available": true
+  },
+  {
+    "item": "ChalkCircle",
+    "name": "Chalk Circle",
+    "nameRu": "Меловой круг",
+    "effect": "+9% effect area.",
+    "effectRu": "+9% радиуса эффектов.",
+    "available": true
+  },
+  {
+    "item": "WindFletching",
+    "name": "Wind Fletching",
+    "nameRu": "Оперение ветра",
+    "effect": "+12.5% projectile speed.",
+    "effectRu": "+12,5% скорости снарядов.",
+    "available": true
+  },
+  {
+    "item": "ScholarSeal",
+    "name": "Scholar Seal",
+    "nameRu": "Печать учёного",
+    "effect": "+9% experience gain.",
+    "effectRu": "+9% получаемого опыта.",
+    "available": true
+  },
+  {
+    "item": "FeatherAnklet",
+    "name": "Feather Anklet",
+    "nameRu": "Браслет пера",
+    "effect": "+8% evasion.",
+    "effectRu": "+8% уклонения.",
+    "available": true
+  },
+  {
+    "item": "IronBrooch",
+    "name": "Iron Brooch",
+    "nameRu": "Железная брошь",
+    "effect": "+8% armor.",
+    "effectRu": "+8% брони.",
+    "available": true
+  },
+  {
+    "item": "HealersRibbon",
+    "name": "Healer's Ribbon",
+    "nameRu": "Лента лекаря",
+    "effect": "+10% healing and +0.4 HP/s.",
+    "effectRu": "+10% силы лечения и +0,4 ХП/с.",
+    "available": true
+  },
+  {
+    "item": "DewBead",
+    "name": "Dew Bead",
+    "nameRu": "Бусина росы",
+    "effect": "+12 max HP and +0.3 HP/s.",
+    "effectRu": "+12 максимальных ХП и +0,3 ХП/с.",
+    "available": true
+  },
+  {
+    "item": "NomadPin",
+    "name": "Nomad Pin",
+    "nameRu": "Знак кочевника",
+    "effect": "+6% speed and +1 m pickup range.",
+    "effectRu": "+6% скорости бега и +1 м подбора.",
+    "available": true
+  },
+  {
+    "item": "DuelistKnot",
+    "name": "Duelist Knot",
+    "nameRu": "Узел дуэлянта",
+    "effect": "+5% critical chance and +6% attack speed.",
+    "effectRu": "+5% шанса крита и +6% скорости атаки.",
+    "available": true
+  },
+  {
+    "item": "CartographerSeal",
+    "name": "Cartographer Seal",
+    "nameRu": "Печать картографа",
+    "effect": "+8 luck and +1.5 m range.",
+    "effectRu": "+8 удачи и +1,5 м дальности оружия.",
+    "available": true
+  },
+  {
+    "item": "LeadPendulum",
+    "name": "Lead Pendulum",
+    "nameRu": "Свинцовый маятник",
+    "effect": "+8% damage and +6% projectile speed.",
+    "effectRu": "+8% урона и +6% скорости снарядов.",
+    "available": true
+  },
+  {
+    "item": "WardensBadge",
+    "name": "Warden's Badge",
+    "nameRu": "Знак дозорного",
+    "effect": "+10 max HP and 20 shield.",
+    "effectRu": "+10 максимальных ХП и 20 щита.",
+    "available": true
+  },
+  {
+    "item": "ApprenticeCord",
+    "name": "Apprentice Cord",
+    "nameRu": "Шнур ученика",
+    "effect": "+6% recharge and +8% healing.",
+    "effectRu": "+6% скорости восстановления способностей и +8% лечения.",
+    "available": true
+  },
+  {
+    "item": "BloodGlass",
+    "name": "Blood Glass",
+    "nameRu": "Кровавое стекло",
+    "effect": "+10% lifesteal chance and +6% critical damage.",
+    "effectRu": "+10 п.п. шанса вампиризма и +6% критического урона.",
+    "available": true
+  },
+  {
+    "item": "CometDust",
+    "name": "Comet Dust",
+    "nameRu": "Кометная пыль",
+    "effect": "+10% XP and +1.2 m pickup range.",
+    "effectRu": "+10% опыта и +1,2 м подбора.",
+    "available": true
+  },
+  {
+    "item": "MerchantScale",
+    "name": "Merchant Scale",
+    "nameRu": "Весы торговца",
+    "effect": "+6% gold and +7 luck.",
+    "effectRu": "+6% золота и +7 удачи.",
+    "available": true
+  },
+  {
+    "item": "SilverThread",
+    "name": "Silver Thread",
+    "nameRu": "Серебряная нить",
+    "effect": "+4% armor and +4% evasion.",
+    "effectRu": "+4% брони и +4% уклонения.",
+    "available": true
+  },
+  {
+    "item": "SteadyHand",
+    "name": "Steady Hand",
+    "nameRu": "Твёрдая рука",
+    "effect": "+2 m range and +3% critical chance.",
+    "effectRu": "+2 м дальности оружия и +3% шанса крита.",
+    "available": true
+  },
+  {
+    "item": "GlassCannon",
+    "name": "Glass Cannon",
+    "nameRu": "Стеклянная пушка",
+    "effect": "+35% damage, lose 25% maximum HP.",
+    "effectRu": "+35% урона, но максимум ХП уменьшается на 25%.",
+    "available": false
+  },
+  {
+    "item": "LeadBoots",
+    "name": "Lead Boots",
+    "nameRu": "Свинцовые сапоги",
+    "effect": "+14% armor, -12% movement speed.",
+    "effectRu": "+14% брони, но -12% скорости бега.",
+    "available": false
+  },
+  {
+    "item": "BloodEngine",
+    "name": "Blood Engine",
+    "nameRu": "Кровяной двигатель",
+    "effect": "+30% attack speed; weapon volleys cost 1 HP, nonlethal.",
+    "effectRu": "+30% скорости атаки; каждый залп оружия стоит 1 ХП, не убивает.",
+    "available": false
+  },
+  {
+    "item": "SniperOath",
+    "name": "Sniper Oath",
+    "nameRu": "Клятва снайпера",
+    "effect": "+45% damage beyond 12 m; -25% within 5 m.",
+    "effectRu": "+45% урона дальше 12 м; -25% ближе 5 м.",
+    "available": false
+  },
+  {
+    "item": "BrawlerOath",
+    "name": "Brawler Oath",
+    "nameRu": "Клятва драчуна",
+    "effect": "+40% damage within 4 m; -35% beyond 10 m.",
+    "effectRu": "+40% урона в 4 м; -35% дальше 10 м.",
+    "available": false
+  },
+  {
+    "item": "ThornMail",
+    "name": "Thorn Mail",
+    "nameRu": "Шипастый панцирь",
+    "effect": "Taking a hit reflects 80% of its damage within 4 m. 2 s cooldown.",
+    "effectRu": "Полученный удар отражает 80% его урона по врагам в 4 м. КД 2 с.",
+    "available": false
+  },
+  {
+    "item": "FrostBell",
+    "name": "Frost Bell",
+    "nameRu": "Морозный колокол",
+    "effect": "Every 7 s chills enemies within 7 m for 4 s.",
+    "effectRu": "Каждые 7 с охлаждает врагов в 7 м на 4 с.",
+    "available": true
+  },
+  {
+    "item": "VenomNeedle",
+    "name": "Venom Needle",
+    "nameRu": "Ядовитая игла",
+    "effect": "Hits poison for 5 damage/s for 5 s, up to 8 layers.",
+    "effectRu": "Удары накладывают яд: 5 урона/с на 5 с, до 8 слоёв.",
+    "available": true
+  },
+  {
+    "item": "SerratedCoin",
+    "name": "Serrated Coin",
+    "nameRu": "Зазубренная монета",
+    "effect": "Critical hits cause 8 damage/s bleeding for 4 s, up to 5 layers.",
+    "effectRu": "Криты вызывают кровотечение: 8 урона/с на 4 с, до 5 слоёв.",
+    "available": true
+  },
+  {
+    "item": "ThunderRod",
+    "name": "Thunder Rod",
+    "nameRu": "Громовой стержень",
+    "effect": "Every 6 s strikes the farthest enemy within 20 m for 55 and shocks it.",
+    "effectRu": "Каждые 6 с бьёт самого дальнего врага в 20 м на 55 урона и заряжает его.",
+    "available": true
+  },
+  {
+    "item": "DashFlint",
+    "name": "Dash Flint",
+    "nameRu": "Кремень рывка",
+    "effect": "Dashing leaves a burning patch for 3 s. 2 s cooldown.",
+    "effectRu": "Рывок оставляет огненное пятно на 3 с. КД 2 с.",
+    "available": false
+  },
+  {
+    "item": "LandingStone",
+    "name": "Landing Stone",
+    "nameRu": "Камень приземления",
+    "effect": "Landing deals 30 damage within 4 m. 2 s cooldown.",
+    "effectRu": "Приземление наносит 30 урона в 4 м. КД 2 с.",
+    "available": false
+  },
+  {
+    "item": "RetaliationSeal",
+    "name": "Retaliation Seal",
+    "nameRu": "Печать возмездия",
+    "effect": "Taking damage grants 25 shield and a 35-damage pulse. 8 s cooldown.",
+    "effectRu": "Получение урона даёт 25 щита и волну на 35 урона в 5 м. КД 8 с.",
+    "available": true
+  },
+  {
+    "item": "SoulJar",
+    "name": "Soul Jar",
+    "nameRu": "Сосуд душ",
+    "effect": "A kill heals 8 HP. 4 s cooldown.",
+    "effectRu": "Убийство лечит 8 ХП. КД 4 с.",
+    "available": true
+  },
+  {
+    "item": "PowderKeg",
+    "name": "Powder Keg",
+    "nameRu": "Пороховая бочка",
+    "effect": "A kill explodes for 45 damage within 3 m. 2 s cooldown.",
+    "effectRu": "Убийство взрывает цель: 45 урона в 3 м. КД 2 с.",
+    "available": true
+  },
+  {
+    "item": "HuntersDebt",
+    "name": "Hunter's Debt",
+    "nameRu": "Долг охотника",
+    "effect": "+30% damage, -30% gold gain.",
+    "effectRu": "+30% урона, но -30% получаемого золота.",
+    "available": false
+  },
+  {
+    "item": "SilentVow",
+    "name": "Silent Vow",
+    "nameRu": "Обет молчания",
+    "effect": "+35% weapon damage; Q/E/R also cost 5 HP, nonlethal.",
+    "effectRu": "+35% урона оружия; Q/E/R дополнительно стоят 5 ХП, не убивают.",
+    "available": false
+  },
+  {
+    "item": "LoadedDice",
+    "name": "Loaded Dice",
+    "nameRu": "Краплёные кости",
+    "effect": "+30 luck, -20% XP gain.",
+    "effectRu": "+30 удачи, но -20% получаемого опыта.",
+    "available": false
+  },
+  {
+    "item": "HeavyArrow",
+    "name": "Heavy Arrow",
+    "nameRu": "Тяжёлая стрела",
+    "effect": "Arrows deal +30% damage, but travel 20% slower. No piercing.",
+    "effectRu": "Стрелы наносят на 30% больше урона, но летят на 20% медленнее. Пробивания нет.",
+    "available": false
+  },
+  {
+    "item": "RicochetSeed",
+    "name": "Ricochet Seed",
+    "nameRu": "Семя рикошета",
+    "effect": "Arrows and staff beams ricochet to one new enemy for 65% damage. No repeat targets.",
+    "effectRu": "Стрелы и лучи посоха рикошетят в одну новую цель на 65% урона. Повторно одна цель не поражается.",
+    "available": true
+  },
+  {
+    "item": "SteamValve",
+    "name": "Steam Valve",
+    "nameRu": "Паровой клапан",
+    "effect": "Burn plus chill consumes both for a 35-damage steam explosion. 3 s per target.",
+    "effectRu": "Горение и холод расходуются на паровой взрыв: 35 урона в 3 м. КД на цели 3 с.",
+    "available": true
+  },
+  {
+    "item": "StormConductor",
+    "name": "Storm Conductor",
+    "nameRu": "Проводник грозы",
+    "effect": "Hitting a shocked enemy chains 25% damage to 2 other targets. 1.5 s cooldown.",
+    "effectRu": "Удар по заряженному врагу передаёт 25% урона ещё двум целям. КД 1,5 с.",
+    "available": true
+  },
+  {
+    "item": "SepticWound",
+    "name": "Septic Wound",
+    "nameRu": "Септическая рана",
+    "effect": "Poisoned bleeding enemies take +10% damage per combined layer, capped at +80% including copies.",
+    "effectRu": "Враги с ядом и кровотечением получают +10% урона за суммарный слой. Общий предел с повторами: +80%.",
+    "available": true
+  },
+  {
+    "item": "ShatterLens",
+    "name": "Shatter Lens",
+    "nameRu": "Линза раскола",
+    "effect": "Critical hits on frozen enemies shatter for 45 area damage. 3 s cooldown.",
+    "effectRu": "Крит по замороженной цели раскалывает лёд: 45 урона в 4 м. КД 3 с.",
+    "available": true
+  },
+  {
+    "item": "AshGarden",
+    "name": "Ash Garden",
+    "nameRu": "Пепельный сад",
+    "effect": "Burning deaths leave 5 s fire patches dealing 12 damage/s.",
+    "effectRu": "Горящие враги после смерти оставляют огненный сад на 5 с: 12 урона/с в 3 м.",
+    "available": true
+  },
+  {
+    "item": "BloodCompass",
+    "name": "Blood Compass",
+    "nameRu": "Кровавый компас",
+    "effect": "Hits on bleeding targets heal 3 HP. 0.5 s cooldown.",
+    "effectRu": "Попадания по кровоточащим целям лечат 3 ХП. КД 0,5 с.",
+    "available": true
+  },
+  {
+    "item": "ExecutionLedger",
+    "name": "Execution Ledger",
+    "nameRu": "Реестр казней",
+    "effect": "Every fifth hit marks its target; marked enemies below 18% HP are executed. Bosses are immune to the mark.",
+    "effectRu": "Каждый 5-й удар ставит метку. Помеченная цель ниже 18% ХП казнится; боссы иммунны к метке.",
+    "available": true
+  },
+  {
+    "item": "EchoChamber",
+    "name": "Echo Chamber",
+    "nameRu": "Эхо-камера",
+    "effect": "Three consecutive hits on the same target detonate for 45 damage within 3 m.",
+    "effectRu": "Три последовательных попадания по одной цели вызывают взрыв на 45 урона в 3 м.",
+    "available": true
+  },
+  {
+    "item": "Alternator",
+    "name": "Alternator",
+    "nameRu": "Переключатель",
+    "effect": "Alternating weapon slots builds charges; at 4 charges discharge 90 damage nearby.",
+    "effectRu": "Чередование двух слотов оружия копит заряды; 4 заряда выпускают 90 урона в 7 м.",
+    "available": true
+  },
+  {
+    "item": "KineticSpool",
+    "name": "Kinetic Spool",
+    "nameRu": "Кинетическая катушка",
+    "effect": "Every 20 m travelled stores a charge: next weapon volley deals +80% damage.",
+    "effectRu": "Каждые 20 м пути копит заряд: следующий залп оружия получает +80% урона.",
+    "available": true
+  },
+  {
+    "item": "GlacialPrison",
+    "name": "Glacial Prison",
+    "nameRu": "Ледяная тюрьма",
+    "effect": "Three hits on a chilled target freeze it for 2 s.",
+    "effectRu": "Три попадания по охлаждённой цели замораживают её на 2 с.",
+    "available": true
+  },
+  {
+    "item": "Capacitor",
+    "name": "Capacitor",
+    "nameRu": "Конденсатор",
+    "effect": "Casting an ability spends up to 20 shield to shock enemies for twice the shield spent.",
+    "effectRu": "Применение способности расходует до 20 щита и бьёт врагов в 7 м на двойную потраченную величину, оставляя заряд.",
+    "available": true
+  },
+  {
+    "item": "WarDrum",
+    "name": "War Drum",
+    "nameRu": "Боевой барабан",
+    "effect": "Kills give +3% attack speed for 5 s, up to 10 charges; total bonus capped at 60%.",
+    "effectRu": "Убийства дают +3% скорости атаки на 5 с, до 10 зарядов; общий бонус не выше 60%.",
+    "available": true
+  },
+  {
+    "item": "HuntingPack",
+    "name": "Hunting Pack",
+    "nameRu": "Охотничья стая",
+    "effect": "Every 5 kills summons a spirit for 8 s that bites every second.",
+    "effectRu": "Каждые 5 убийств призывают духа на 8 с; раз в секунду он кусает цель на 20 урона. Общий предел союзных духов — 6.",
+    "available": true
+  },
+  {
+    "item": "MirrorShard",
+    "name": "Mirror Shard",
+    "nameRu": "Зеркальный осколок",
+    "effect": "Critical hits fire a shard at a different enemy for 50% damage, up to 100% with copies. 0.4 s cooldown.",
+    "effectRu": "Крит выпускает осколок в другую цель на 50% урона, до 100% с повторами. КД 0,4 с; осколки не порождают осколки.",
+    "available": true
+  },
+  {
+    "item": "OrbitalSaw",
+    "name": "Orbital Saw",
+    "nameRu": "Орбитальная пила",
+    "effect": "A blade orbits 3 m away and hits intersected enemies every 0.4 s for 22 damage.",
+    "effectRu": "Пила вращается в 3 м вокруг героя и задевает врагов на 22 урона каждые 0,4 с.",
+    "available": true
+  },
+  {
+    "item": "Thunderstep",
+    "name": "Thunderstep",
+    "nameRu": "Поступь грома",
+    "effect": "Dash origin and destination discharge for 45 damage and shock. 3 s cooldown.",
+    "effectRu": "Начало и конец рывка бьют на 45 урона в 3 м и заряжают врагов. КД 3 с.",
+    "available": true
+  },
+  {
+    "item": "SacrificialBrazier",
+    "name": "Sacrificial Brazier",
+    "nameRu": "Жертвенная жаровня",
+    "effect": "Abilities cost 5 HP and burn enemies within 8 m; burning kills heal 10 HP.",
+    "effectRu": "Способности стоят 5 ХП и поджигают врагов в 8 м; убийство горящей цели лечит 10 ХП.",
+    "available": true
+  },
+  {
+    "item": "MiserFuse",
+    "name": "Miser Fuse",
+    "nameRu": "Фитиль скряги",
+    "effect": "Gold pickups place a mine: arms in 0.8 s, lasts 6 s, explodes for 55. 1 s cooldown.",
+    "effectRu": "Подбор золота ставит мину: взвод 0,8 с, жизнь 6 с, взрыв на 55 урона. КД 1 с.",
+    "available": true
+  },
+  {
+    "item": "VoidAnchor",
+    "name": "Void Anchor",
+    "nameRu": "Якорь пустоты",
+    "effect": "After standing still for 2 s, every 3 s pulls enemies into a 60-damage pulse.",
+    "effectRu": "После 2 с без движения каждые 3 с стягивает врагов в 6 м и наносит 60 урона.",
+    "available": true
+  },
+  {
+    "item": "PhoenixAsh",
+    "name": "Phoenix Ash",
+    "nameRu": "Пепел феникса",
+    "effect": "A lethal hit releases a 180-damage burning nova before downing you. Once per realm.",
+    "effectRu": "Смертельный удар выпускает огненную волну на 180 урона в 10 м перед падением. Раз за мир.",
+    "available": true
+  },
+  {
+    "item": "PlagueDoctor",
+    "name": "Plague Doctor",
+    "nameRu": "Чумной доктор",
+    "effect": "Poisoned deaths spread half their poison power to enemies within 5 m and heal 4 HP.",
+    "effectRu": "Смерть отравленной цели переносит половину силы яда на врагов в 5 м и лечит 4 ХП.",
+    "available": true
+  },
+  {
+    "item": "RedThread",
+    "name": "Red Thread",
+    "nameRu": "Красная нить",
+    "effect": "Every hit links its target to the previous target for 4 s; 20% damage crosses the link.",
+    "effectRu": "Попадание связывает цель с предыдущей на 4 с; 20% урона передаётся по связи.",
+    "available": true
+  },
+  {
+    "item": "SpellLoom",
+    "name": "Spell Loom",
+    "nameRu": "Ткацкий станок чар",
+    "effect": "Q, E and R each add a different rune; weave all three to empower the next volley by 200%.",
+    "effectRu": "Q, E и R оставляют разные руны. Соберите все три: следующий залп получит +200% урона.",
+    "available": true
+  },
+  {
+    "item": "FrostfireCovenant",
+    "name": "Frostfire Covenant",
+    "nameRu": "Договор инея и пламени",
+    "effect": "Hits alternate burn and chill. Every sixth hit bursts for 35 damage.",
+    "effectRu": "Удары чередуют горение и холод. Каждый 6-й удар взрывается на 35 урона в 3 м.",
+    "available": true
+  },
+  {
+    "item": "DuelistClock",
+    "name": "Duelist Clock",
+    "nameRu": "Часы дуэлянта",
+    "effect": "Evading a hit refreshes dash and reduces Q/E cooldowns by 2 s.",
+    "effectRu": "Уклонение от удара обновляет рывок и сокращает КД Q/E на 2 с.",
+    "available": true
+  },
+  {
+    "item": "Overgrowth",
+    "name": "Overgrowth",
+    "nameRu": "Разрастание",
+    "effect": "Every 8 pickups plants a 5 s root field slowing enemies and dealing 10 damage/s.",
+    "effectRu": "Каждые 8 подборов растят корни на 5 с: замедление и 10 урона/с в 4 м.",
+    "available": true
+  },
+  {
+    "item": "SoulTithe",
+    "name": "Soul Tithe",
+    "nameRu": "Десятина душ",
+    "effect": "Every 10 kills spends 5 current HP to permanently gain 3 max HP.",
+    "effectRu": "Каждые 10 убийств тратят 5 текущих ХП и навсегда дают 3 максимальных ХП.",
+    "available": true
+  },
+  {
+    "item": "BrokenMetronome",
+    "name": "Broken Metronome",
+    "nameRu": "Сломанный метроном",
+    "effect": "Odd volleys deal +40% damage, even volleys grant 8 shield. Copies have diminishing returns.",
+    "effectRu": "Нечётные залпы дают +40% урона, чётные дают 8 щита. Повторы имеют убывающую отдачу.",
+    "available": true
+  },
+  {
+    "item": "StarMap",
+    "name": "Star Map",
+    "nameRu": "Карта звёзд",
+    "effect": "Every 8 volleys calls a meteor at the aimed enemy after 0.8 s for 140 damage.",
+    "effectRu": "Каждые 8 залпов вызывают метеор в точку цели через 0,8 с: 140 урона в 5 м.",
+    "available": true
+  },
+  {
+    "item": "PacifistEngine",
+    "name": "Pacifist Engine",
+    "nameRu": "Двигатель пацифиста",
+    "effect": "Disables weapon autoattacks. Every 8 m travelled drops a mine dealing 80 damage; abilities still work.",
+    "effectRu": "Отключает автоатаки оружия. Каждые 8 м движения оставляет мину на 80 урона; способности работают.",
+    "available": true
+  },
+  {
+    "item": "GravePact",
+    "name": "Grave Pact",
+    "nameRu": "Могильный договор",
+    "effect": "Kills collect souls. Every 6 souls forms an 8 s revenant that hunts independently.",
+    "effectRu": "Убийства собирают души. Из 6 душ возникает призрак на 8 с: преследует врагов и бьёт на 18 урона/с.",
+    "available": true
+  },
+  {
+    "item": "TemporalDebt",
+    "name": "Temporal Debt",
+    "nameRu": "Временной долг",
+    "effect": "Defers 50% incoming damage for 3 s. Kills repay 8 debt; unpaid debt bypasses shield.",
+    "effectRu": "Откладывает 50% входящего урона на 3 с. Убийства гасят 8 долга; остаток бьёт сквозь щит.",
+    "available": true
+  },
+  {
+    "item": "MobiusQuiver",
+    "name": "Mobius Quiver",
+    "nameRu": "Лента Мёбиуса",
+    "effect": "Arrows return after impact without dealing damage on return. Catch 3 to reduce weapon cooldowns by 0.25 s, up to 0.75 s with copies.",
+    "effectRu": "После попадания стрелы возвращаются без повторного урона. Ловля трёх стрел сокращает КД оружия на 0,25 с, до 0,75 с с повторами.",
+    "available": true
+  },
+  {
+    "item": "ParasiteCrown",
+    "name": "Parasite Crown",
+    "nameRu": "Паразитическая корона",
+    "effect": "Lifesteal overhealing fills a brood; every 15 excess HP launches a parasite for 50 damage.",
+    "effectRu": "Избыточное лечение вампиризмом кормит выводок: 15 лишних ХП выпускают паразита на 50 урона.",
+    "available": true
+  },
+  {
+    "item": "InversionHeart",
+    "name": "Inversion Heart",
+    "nameRu": "Сердце инверсии",
+    "effect": "Healing becomes shield. At 80 shield, next ability consumes it for an area blast; HP heals only via realm travel.",
+    "effectRu": "Лечение превращается в щит. При 80 щита следующая способность расходует его на взрыв в 8 м. ХП восстанавливается переходом мира.",
+    "available": true
+  },
+  {
+    "item": "EventHorizon",
+    "name": "Event Horizon",
+    "nameRu": "Горизонт событий",
+    "effect": "Stores half of damage received, up to 80. Every 6 s releases 150% of the stored power as a nova.",
+    "effectRu": "Накапливает половину полученного урона, до 80. Каждые 6 с выпускает 150% накопленной силы волной.",
+    "available": true
+  },
+  {
+    "item": "GlassWorld",
+    "name": "Glass World",
+    "nameRu": "Стеклянный мир",
+    "effect": "Maximum HP becomes 1. Dash shatters the world for 100 damage, with 0.6 s protection. No passive invincibility.",
+    "effectRu": "Максимум ХП становится 1. Рывок раскалывает мир на 100 урона в 8 м и даёт 0,6 с защиты.",
+    "available": true
+  },
+  {
+    "item": "WalkingCathedral",
+    "name": "Walking Cathedral",
+    "nameRu": "Ходячий собор",
+    "effect": "Standing 2 s consecrates a 7 m area: heals allies 5 HP/s and damages enemies 28/s; movement cancels it.",
+    "effectRu": "После 2 с неподвижности освящает 7 м: лечит союзников на 5 ХП/с, врагам наносит 28/с. Движение прерывает службу.",
+    "available": true
+  },
+  {
+    "item": "BloodMoon",
+    "name": "Blood Moon",
+    "nameRu": "Кровавая луна",
+    "effect": "Every volley spends 2% max HP, deals +60% damage, and kills heal 2% max HP. Cannot pay below 1 HP.",
+    "effectRu": "Залп тратит 2% максимальных ХП и наносит на 60% больше урона; убийства лечат 2% максимальных ХП. Цена не опускает ХП ниже 1.",
+    "available": true
+  },
+  {
+    "item": "StormCircuit",
+    "name": "Storm Circuit",
+    "nameRu": "Грозовой контур",
+    "effect": "Shocked enemies form a network: every 2 s each arcs to one other charged target for 35 damage.",
+    "effectRu": "Заряженные враги образуют сеть: раз в 2 с каждый соединяется с другой заряженной целью молнией на 35 урона.",
+    "available": true
+  },
+  {
+    "item": "SplitSoul",
+    "name": "Split Soul",
+    "nameRu": "Раскол души",
+    "effect": "Every volley leaves a shadow at your previous position; after 0.7 s it repeats 60% damage toward that target.",
+    "effectRu": "Каждый залп оставляет тень на месте героя; через 0,7 с она повторяет 60% урона в прежнюю цель из старой позиции.",
+    "available": true
+  },
+  {
+    "item": "WinterSleep",
+    "name": "Winter Sleep",
+    "nameRu": "Зимний сон",
+    "effect": "Frozen enemies store half received damage; thawing releases it within 5 m.",
+    "effectRu": "Замороженные враги копят половину полученного урона и при оттаивании выпускают его в 5 м.",
+    "available": true
+  },
+  {
+    "item": "LivingArsenal",
+    "name": "Living Arsenal",
+    "nameRu": "Живой арсенал",
+    "effect": "Two weapon slots alternate solo stances every 5 s; the active one gains 2 projectiles and +70% damage.",
+    "effectRu": "Два слота оружия сменяют стойку каждые 5 с: стреляет только активный, получая +2 снаряда и +70% урона. Аура не отключается.",
+    "available": true
+  },
+  {
+    "item": "VoidShepherd",
+    "name": "Void Shepherd",
+    "nameRu": "Пастырь пустоты",
+    "effect": "Every 12 m travelled leaves a 4 s vortex behind you; it pulls enemies and bursts for 75 damage.",
+    "effectRu": "Каждые 12 м пути оставляет позади воронку на 4 с: притягивает врагов, затем взрывается на 75 урона.",
+    "available": true
+  },
+  {
+    "item": "AlchemyEngine",
+    "name": "Alchemy Engine",
+    "nameRu": "Алхимический двигатель",
+    "effect": "Gold pickups rotate fire, frost and venom recipes; next hit applies the selected recipe at triple strength.",
+    "effectRu": "Каждый подбор золота меняет рецепт: огонь, лёд, яд. Следующее попадание применяет выбранный рецепт втрое сильнее.",
+    "available": true
+  },
+  {
+    "item": "FateLoom",
+    "name": "Fate Loom",
+    "nameRu": "Станок судьбы",
+    "effect": "Every fourth direct hit is guaranteed critical and marks its victim. Other hits retain your critical chance.",
+    "effectRu": "Каждое 4-е прямое попадание гарантированно критует и помечает жертву. Остальные попадания сохраняют обычный шанс крита.",
+    "available": true
+  },
+  {
+    "item": "HiveMind",
+    "name": "Hive Mind",
+    "nameRu": "Единый рой",
+    "effect": "Poisoned kills hatch a 6 s drone; drones seek different enemies and inject venom once per second.",
+    "effectRu": "Убийство отравленного врага выводит трутня на 6 с. Они выбирают разные цели и раз в секунду впрыскивают яд. Общий предел духов — 6.",
+    "available": true
+  },
+  {
+    "item": "WorldSeed",
+    "name": "World Seed",
+    "nameRu": "Семя мира",
+    "effect": "Every 25 kills grows the seed: permanent +2 max HP, +2% area and a growing root pulse.",
+    "effectRu": "Каждые 25 убийств выращивают семя: навсегда +2 максимальных ХП, +2% радиуса; пускает всё более сильную корневую волну.",
+    "available": true
+  },
+  {
+    "item": "LastPilgrim",
+    "name": "Last Pilgrim",
+    "nameRu": "Последний странник",
+    "effect": "Every 100 m travelled grants permanent +2% damage. Every fifth milestone releases a 200-damage trail nova.",
+    "effectRu": "Каждые 100 м пути навсегда дают +2% урона. Каждый 5-й рубеж выпускает дорожную волну на 200 урона.",
+    "available": true
+  },
+  {
+    "item": "DebtOfKing",
+    "name": "Debt of the King",
+    "nameRu": "Долг короля",
+    "effect": "Each chest your party buys invests one share. Every 30 s each share pays 2 gold and permanently +0.4% damage to you.",
+    "effectRu": "Каждая покупка сундука командой вкладывает долю. Раз в 30 с каждая доля приносит 2 золота и навсегда +0,4% вашего урона.",
+    "available": true
+  },
+  {
+    "item": "Chronicle",
+    "name": "Chronicle",
+    "nameRu": "Летопись неуязвимого",
+    "effect": "Survive 35 s without taking damage to gain a permanent projectile. Taking a hit resets only the current timer.",
+    "effectRu": "35 с без полученного урона дают постоянный дополнительный снаряд. Попадание сбрасывает только текущий отсчёт.",
+    "available": true
+  },
+  {
+    "item": "Ouroboros",
+    "name": "Ouroboros",
+    "nameRu": "Уроборос",
+    "effect": "Every 50 kills consumes the cycle: full healing and an expanding doom wave, growing by 40 damage each cycle.",
+    "effectRu": "Каждые 50 убийств замыкает цикл: полное лечение и волна рока, растущая на 40 урона с каждым циклом.",
+    "available": true
+  },
+  {
+    "item": "ArchitectReign",
+    "name": "Architect's Reign",
+    "nameRu": "Правление архитектора",
+    "effect": "Every 8 s standing still builds a turret for this realm. Up to 5; kills permanently raise all turret damage.",
+    "effectRu": "Каждые 8 с неподвижности строит башню до конца мира, максимум 5. Убийства навсегда увеличивают урон всех ваших башен.",
+    "available": true
+  },
+  {
+    "item": "EclipseCrown",
+    "name": "Eclipse Crown",
+    "nameRu": "Корона затмения",
+    "effect": "12 s daylight stores 20% damage dealt; 12 s night releases it as pulses and healing. Storage grows 2.5 percentage points per cycle, capped at 75% including copies.",
+    "effectRu": "12 с дня копят 20% нанесённого урона; 12 с ночи тратят запас на волны и лечение. Каждый цикл: +2,5 п.п. накопления, предел с повторами — 75%.",
+    "available": true
+  },
+  {
+    "item": "ImmortalContract",
+    "name": "Immortal Contract",
+    "nameRu": "Бессмертный договор",
+    "effect": "On lethal damage, sacrifice 20% max HP to revive and permanently gain 40% damage. Once per copy.",
+    "effectRu": "При смертельном ударе жертвует 20% максимальных ХП, поднимает и навсегда даёт +40% урона. Раз на копию.",
+    "available": true
+  },
+  {
+    "item": "SingularityTestament",
+    "name": "Singularity Testament",
+    "nameRu": "Завещание сингулярности",
+    "effect": "Every 30 afflicted kills grows all vortex radii by 0.5 m and creates an implosion with increasing damage.",
+    "effectRu": "Каждые 30 убийств врагов со статусами увеличивают все ваши воронки на 0,5 м и создают всё более сильное схлопывание.",
+    "available": true
+  },
+  {
+    "item": "SevenfoldOath",
+    "name": "Sevenfold Oath",
+    "nameRu": "Семикратная клятва",
+    "effect": "Each boss defeated while owned adds a permanent projectile and 10% damage; entering a new realm sends an oath nova.",
+    "effectRu": "Каждый побеждённый с предметом босс даёт постоянный снаряд и +10% урона. Вход в следующий мир выпускает волну клятвы.",
+    "available": true
+  },
+  {
+    "item": "EndlessRefrain",
+    "name": "Endless Refrain",
+    "nameRu": "Бесконечный рефрен",
+    "effect": "Every 10 abilities replays their accumulated power as 3 delayed waves. Each completed refrain adds another wave, up to 12.",
+    "effectRu": "Каждые 10 способностей повторяют накопленную силу тремя отложенными волнами. Каждый завершённый рефрен добавляет волну, до 12.",
+    "available": true
+  }
+]
