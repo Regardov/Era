@@ -73,18 +73,49 @@ namespace Era.Editor
         }
         static void Buildings()
         {
+            float[] bossHp={3750,7500,8250,9750,11250,15000,18000};
             for(int stage=1;stage<=7;stage++)
             {
-                WorldMap.SetStage(stage);Check(WorldMap.Buildings.Count>=16,"settlements distributed through realm "+stage);var quadrants=new HashSet<int>();
+                WorldMap.SetStage(stage);MapSurface(stage);Check(Mathf.Approximately(CampaignData.BossHealth(stage),bossHp[stage-1]),"boss HP increases by 50 percent in realm "+stage);Check(WorldMap.Buildings.Count>=16,"settlements distributed through realm "+stage);var quadrants=new HashSet<int>();
+                var sim=new Simulation(5900+stage);var climber=sim.AddPlayer(0,"Climber",Hero.Ember);sim.Start();sim.State.enemies.Clear();
                 foreach(var b in WorldMap.Buildings)
                 {
                     quadrants.Add((b.position.x>0?1:0)+(b.position.z>0?2:0));
                     Check(!WorldMap.ClearLocation(b.position,1),"spawns cannot occupy a building");
                     var pushed=WorldMap.Resolve(b.position,Vector3.zero,.4f);Check(!WorldMap.BuildingContains(b,pushed,.399f),"shared host/client solver pushes actors outside structure");
                     Check(!WorldMap.InWater(b.position.x,b.position.z,7),"building foundation avoids streams");
+                    var rotation=Quaternion.Euler(0,b.angle,0);var start=b.position+rotation*Vector3.forward*(b.HalfSize.y+.92f);start.y=WorldMap.Ground(start);
+                    var blocked=ActorBodies.Move(sim.State,start,rotation*Vector3.back*1.5f,ActorBodies.Player(climber));Check(!WorldMap.BuildingContains(b,blocked,-.02f),"ground movement cannot pass through building "+stage);
+                    climber.position=start;climber.grounded=false;climber.verticalSpeed=10.8f;climber.jumpBuffer=0;climber.coyoteTime=0;bool landed=false;
+                    for(int frame=0;frame<90;frame++)
+                    {
+                        var local=Quaternion.Euler(0,-b.angle,0)*(climber.position-b.position);bool onRoofFootprint=Mathf.Abs(local.x)<b.HalfSize.x-.05f&&Mathf.Abs(local.z)<b.HalfSize.y-.05f;
+                        Vector3 planar=onRoofFootprint?Vector3.zero:rotation*Vector3.back*(4f/30f);
+                        climber.position=ActorBodies.Move(sim.State,climber.position,planar,ActorBodies.Player(climber));
+                        float feet=climber.position.y;climber.verticalSpeed-=24f/30f;float nextFeet=feet+climber.verticalSpeed/30f;float support=ActorBodies.Support(sim.State,climber,climber.position,feet);
+                        if(nextFeet<=support){climber.position.y=support;climber.verticalSpeed=0;climber.grounded=true;landed=true;break;}
+                        climber.position.y=nextFeet;
+                    }
+                    float roof=b.PlatformTop(climber.position);Check(landed&&WorldMap.BuildingContains(b,climber.position,-.25f)&&Mathf.Abs(climber.position.y-roof)<.18f,"jump lands on reachable roof in realm "+stage+" building "+b.ruined);
                 }
                 Check(quadrants.Count==4,"buildings appear in every map quadrant");
             }
+        }
+        static void MapSurface(int stage)
+        {
+            int samples=0;
+            for(float z=-292;z<=292;z+=4)
+            for(float x=-292;x<=292;x+=4)
+            {
+                if(new Vector2(x,z).magnitude>292)continue;
+                float height=WorldMap.Height(x,z);
+                Check(!float.IsNaN(height)&&!float.IsInfinity(height),"continuous finite terrain in realm "+stage);
+                float east=x+4,north=z+4;
+                if(new Vector2(east,z).magnitude<=292)Check(Mathf.Abs(height-WorldMap.Height(east,z))<4.75f,"no sudden ground gap along row in realm "+stage);
+                if(new Vector2(x,north).magnitude<=292)Check(Mathf.Abs(height-WorldMap.Height(x,north))<4.75f,"no sudden ground gap along column in realm "+stage);
+                samples++;
+            }
+            Check(samples>10000,"terrain audit covers entire arena in realm "+stage);
         }
     }
 }

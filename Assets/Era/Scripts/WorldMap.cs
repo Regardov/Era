@@ -15,6 +15,12 @@ namespace Era
         public float angle,size;
         public bool ruined;
         public Vector2 HalfSize=>new Vector2(3.3f,2.6f)*size;
+        public float PlatformTop(Vector3 point)
+        {
+            if(ruined)return position.y+.72f*size;
+            var local=Quaternion.Euler(0,-angle,0)*(point-position);
+            return position.y+Mathf.Max(2.65f,4.98f-Mathf.Abs(local.x)*.51f)*size*.4f;
+        }
     }
 
     // Shared terrain and collision definitions. No client-only decorative physics affects movement.
@@ -129,6 +135,8 @@ namespace Era
             return Mathf.Abs(local.x)<half.x+margin&&Mathf.Abs(local.z)<half.y+margin;
         }
         public static Vector3 Resolve(Vector3 from, Vector3 delta, float radius)
+            =>Resolve(from,delta,radius,from.y);
+        public static Vector3 Resolve(Vector3 from, Vector3 delta, float radius,float actorFeet)
         {
             Vector3 next = from + delta;
             var planar = Vector2.ClampMagnitude(new Vector2(next.x,next.z), GameData.ArenaRadius-radius-6);
@@ -140,6 +148,7 @@ namespace Era
             {
                 var inverse=Quaternion.Euler(0,-building.angle,0);var local=inverse*(next-building.position);var half=building.HalfSize+Vector2.one*radius;
                 if(Mathf.Abs(local.x)>=half.x||Mathf.Abs(local.z)>=half.y)continue;
+                if(actorFeet>=building.PlatformTop(next)-.035f)continue;
                 if(half.x-Mathf.Abs(local.x)<half.y-Mathf.Abs(local.z))local.x=(local.x<0?-1:1)*half.x;
                 else local.z=(local.z<0?-1:1)*half.y;
                 var corrected=building.position+Quaternion.Euler(0,building.angle,0)*local;next.x=corrected.x;next.z=corrected.z;
@@ -157,6 +166,17 @@ namespace Era
             }
             var inside=Vector2.ClampMagnitude(new Vector2(next.x,next.z),GameData.ArenaRadius-radius-6);next.x=inside.x;next.z=inside.y;
             return WorldTreeLayout.ResolveTrunk(next,radius);
+        }
+        public static float Support(Vector3 point,float previousFeet)
+        {
+            float support=Ground(point);
+            foreach(var building in Buildings)
+            {
+                if(!BuildingContains(building,point,0))continue;
+                float top=building.PlatformTop(point);
+                if(top>support&&previousFeet>=top-.16f)support=top;
+            }
+            return support;
         }
         public static void PopulateChests(WorldState state)
         {

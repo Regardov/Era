@@ -1,4 +1,4 @@
-param([string]$Version='0.31.0')
+param([string]$Version='0.32.0')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $eraProject=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path

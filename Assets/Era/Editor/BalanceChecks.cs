@@ -98,7 +98,7 @@ namespace Era.Editor
             for(int stage=1;stage<=7;stage++)
             {
                 s=New();s.State.stage=stage;WorldMap.SetStage(stage);var normal=s.SpawnEnemy(EnemyKind.Skeleton);var guardian=s.SpawnEnemy(EnemyKind.Warden);float scale=Mathf.Pow(1.5f,stage-1);
-                float[] bossHp={2500,5000,5500,6500,7500,10000,12000};
+                float[] bossHp={3750,7500,8250,9750,11250,15000,18000};
                 Check(Mathf.Abs(normal.maxHp-EnemyCatalog.Health(EnemyKind.Skeleton)*scale)<.01f&&guardian.maxHp==bossHp[stage-1],"normal realm scaling and explicit boss HP for realm "+stage);
                 for(int party=2;party<=3;party++)
                 {

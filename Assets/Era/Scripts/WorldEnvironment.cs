@@ -5,7 +5,7 @@ namespace Era
 {
     public sealed class WorldEnvironment : MonoBehaviour
     {
-        public const int CurrentVersion=26;
+        public const int CurrentVersion=27;
         public int bakedVersion,stage=1;
         public string mapName="Seven Realms / streams, rolling hills, old trees and living meadow";
         bool runtimeGenerated;
@@ -57,7 +57,7 @@ namespace Era
             int index=0;
             foreach(var building in WorldMap.Buildings)
             {
-                var root=v.Group(building.ruined?"Old stone ruin":"Timber cottage",settlements,building.position);root.localRotation=Quaternion.Euler(0,building.angle,0);root.localScale=Vector3.one*building.size;
+                var root=v.Group(building.ruined?"Old stone ruin":"Timber cottage",settlements,building.position);root.localRotation=Quaternion.Euler(0,building.angle,0);root.localScale=new Vector3(building.size,building.size*.4f,building.size);
                 v.Shape("Rough stone foundation",PrimitiveType.Cube,root,new Vector3(0,-.75f,0),new Vector3(6.6f,1.9f,5.2f),stone);
                 if(building.ruined)
                 {

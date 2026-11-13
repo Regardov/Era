@@ -20,7 +20,7 @@ namespace Era
         public static string BossName(int stage)=>I18n.P(BossesEn[Index(stage)],BossesRu[Index(stage)]);
         public static Color Color(int stage)=>Colors[Index(stage)];
         public static float EnemyScale(int stage)=>Mathf.Pow(1.5f,Mathf.Max(0,stage-1));
-        static readonly float[] BossHealthByStage={2500,5000,5500,6500,7500,10000,12000};
+        static readonly float[] BossHealthByStage={3750,7500,8250,9750,11250,15000,18000};
         public static float BossHealth(int stage)=>BossHealthByStage[Index(stage)];
     }
 }

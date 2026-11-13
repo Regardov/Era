@@ -35,7 +35,7 @@ namespace Era
             delta.y=0;var position=from;int steps=Mathf.Max(1,Mathf.CeilToInt(delta.magnitude/.18f));Vector3 step=delta/steps;
             for(int n=0;n<steps;n++)
             {
-                Vector3 remaining=WorldMap.Resolve(position,step,shape.radius)-position;remaining.y=0;
+                Vector3 remaining=WorldMap.Resolve(position,step,shape.radius,position.y)-position;remaining.y=0;
                 for(int slide=0;slide<3&&remaining.sqrMagnitude>.0000001f;slide++)
                 {
                     float earliest=1;Vector3 normal=Vector3.zero;
@@ -46,7 +46,7 @@ namespace Era
                     remaining*=1-earliest;float inward=Vector3.Dot(remaining,normal);if(inward<0)remaining-=normal*inward;
                 }
                 // A wall correction is also subject to body contacts on the next substep.
-                var bounded=WorldMap.Resolve(position,Vector3.zero,shape.radius);bounded.y=position.y;position=bounded;
+                var bounded=WorldMap.Resolve(position,Vector3.zero,shape.radius,position.y);bounded.y=position.y;position=bounded;
             }
             return position;
         }
@@ -63,7 +63,7 @@ namespace Era
         }
         public static float Support(WorldState state,PlayerState player,Vector3 position,float previousFeet,float tolerance=.04f)
         {
-            return WorldMap.Ground(position);
+            return WorldMap.Support(position,previousFeet);
         }
         public static float Ceiling(WorldState state,PlayerState player,float nextFeet)
         {
@@ -95,7 +95,7 @@ namespace Era
                     correction+=d.normalized*(r-d.magnitude);
                 }
                 if(correction.sqrMagnitude<.0000001f)break;
-                var next=WorldMap.Resolve(position,Vector3.ClampMagnitude(correction,maxCorrection/4),shape.radius);next.y=position.y;position=next;
+                var next=WorldMap.Resolve(position,Vector3.ClampMagnitude(correction,maxCorrection/4),shape.radius,position.y);next.y=position.y;position=next;
             }
             return position;
         }
