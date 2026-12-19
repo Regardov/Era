@@ -1,0 +1,157 @@
+{
+  "Ember": {
+    "blender": "5.3.0",
+    "source": "Archer/Archer_Animated.blend",
+    "rig": "Archer_Rig",
+    "bones": 54,
+    "meshes": 23,
+    "vertices": 2211,
+    "triangles": 3949,
+    "maxInfluences": 4,
+    "unweighted": 0,
+    "unnormalized": 0,
+    "zeroArea": 1,
+    "allFinite": true,
+    "bounds": {
+      "min": [
+        -0.3575102388858795,
+        -0.25358709692955017,
+        5.826001903130873e-10
+      ],
+      "max": [
+        0.6236425638198853,
+        0.4034935534000397,
+        1.7999999523162842
+      ],
+      "size": [
+        0.9811528027057648,
+        0.6570806503295898,
+        1.799999951733684
+      ]
+    },
+    "actionsInSource": [
+      "Archer_Aim",
+      "Archer_Airborne",
+      "Archer_BowDraw",
+      "Archer_BowHold",
+      "Archer_BowRelease",
+      "Archer_Cast",
+      "Archer_Dash",
+      "Archer_Death",
+      "Archer_DodgeRoll",
+      "Archer_Fall",
+      "Archer_Hit",
+      "Archer_Idle",
+      "Archer_Interact",
+      "Archer_JumpStart",
+      "Archer_Land",
+      "Archer_Run",
+      "Archer_RunBack",
+      "Archer_RunLeft",
+      "Archer_RunRight",
+      "Archer_ShootRecovery",
+      "Archer_TeleportIn",
+      "Archer_TeleportOut",
+      "Archer_Walk",
+      "Archer_WalkBack",
+      "Archer_WalkLeft",
+      "Archer_WalkRight"
+    ],
+    "attachmentBones": [
+      "BowRoot",
+      "Hand.L",
+      "Hand.R",
+      "WeaponSocket"
+    ]
+  },
+  "Echo": {
+    "blender": "5.3.0",
+    "source": "Echo/ReleaseV29/Echo_Refined.blend",
+    "rig": "Echo / Rig",
+    "bones": 42,
+    "meshes": 121,
+    "vertices": 3582,
+    "triangles": 6630,
+    "maxInfluences": 2,
+    "unweighted": 0,
+    "unnormalized": 0,
+    "zeroArea": 0,
+    "allFinite": true,
+    "bounds": {
+      "min": [
+        -0.949931263923645,
+        -0.30895957350730896,
+        -1.3530255138505254e-08
+      ],
+      "max": [
+        0.9499313831329346,
+        0.28833678364753723,
+        2.159830093383789
+      ],
+      "size": [
+        1.8998626470565796,
+        0.5972963571548462,
+        2.159830106914044
+      ]
+    },
+    "actionsInSource": [],
+    "attachmentBones": [
+      "hand.l",
+      "hand.r",
+      "handIK.l",
+      "handIK.r",
+      "handslot.l",
+      "handslot.r"
+    ]
+  },
+  "Lumen": {
+    "blender": "5.3.0",
+    "source": "AuraWeaver/ReleaseV12/AuraWeaver_Lumen_V12.blend",
+    "rig": "Archer_Rig",
+    "bones": 90,
+    "meshes": 26,
+    "vertices": 6891,
+    "triangles": 12966,
+    "maxInfluences": 4,
+    "unweighted": 0,
+    "unnormalized": 0,
+    "zeroArea": 0,
+    "allFinite": true,
+    "bounds": {
+      "min": [
+        -0.34785646200180054,
+        -0.3256484270095825,
+        -1.7309109701102443e-09
+      ],
+      "max": [
+        0.34785646200180054,
+        0.3180752098560333,
+        2.202545404434204
+      ],
+      "size": [
+        0.6957129240036011,
+        0.6437236368656158,
+        2.202545406165115
+      ]
+    },
+    "actionsInSource": [
+      "AuraWeaver_Airborne",
+      "AuraWeaver_AuraChannel",
+      "AuraWeaver_Cast",
+      "AuraWeaver_Death",
+      "AuraWeaver_Fall",
+      "AuraWeaver_Hit",
+      "AuraWeaver_Idle",
+      "AuraWeaver_JumpStart",
+      "AuraWeaver_Land",
+      "AuraWeaver_Run",
+      "AuraWeaver_Walk"
+    ],
+    "attachmentBones": [
+      "BowRoot",
+      "Hand.L",
+      "Hand.R",
+      "WeaponSocket"
+    ]
+  }
+}
