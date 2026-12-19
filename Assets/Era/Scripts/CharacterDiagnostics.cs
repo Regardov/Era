@@ -12,6 +12,13 @@ namespace Era
         GameApp App=>GameApp.Instance;GameObject[] models=new GameObject[7];string folder;float started,next;int phase;FrameCapture capture;Font font;
         readonly Report report=new Report{skins=true,clips=true};
         readonly float[,] ankleFloors=new float[7,2];
+        // The global tree is independent of the realm environment. Isolate the
+        // studio so a trunk at world origin cannot cover the side characters.
+        const int StudioLayer=25; // shared by the standalone animation review scenes
+        static void InStudio(GameObject model)
+        {
+            foreach(var t in model.GetComponentsInChildren<Transform>(true))t.gameObject.layer=StudioLayer;
+        }
         void Start()
         {
             string[] args=Environment.GetCommandLineArgs();int at=Array.IndexOf(args,"--capture-folder");folder=at>=0?args[at+1]:Path.GetFullPath(Path.Combine(Application.dataPath,"..","Artifacts"));Directory.CreateDirectory(folder);
@@ -19,10 +26,10 @@ namespace Era
             var environment=FindAnyObjectByType<WorldEnvironment>();environment.gameObject.SetActive(false);
             var light=new GameObject("Character studio key").AddComponent<Light>();light.type=LightType.Directional;light.intensity=.95f;light.transform.rotation=Quaternion.Euler(32,-30,0);light.shadows=LightShadows.Soft;
             RenderSettings.fog=false;RenderSettings.ambientMode=AmbientMode.Flat;RenderSettings.ambientLight=new Color(.58f,.60f,.64f);
-            var floor=GameObject.CreatePrimitive(PrimitiveType.Cube);floor.name="Character studio floor";floor.transform.position=new Vector3(0,-.07f,0);floor.transform.localScale=new Vector3(16,.1f,12);floor.GetComponent<Renderer>().material.color=new Color(.76f,.77f,.73f);
+            var floor=GameObject.CreatePrimitive(PrimitiveType.Cube);floor.name="Character studio floor";InStudio(floor);floor.transform.position=new Vector3(0,-.07f,0);floor.transform.localScale=new Vector3(16,.1f,12);floor.GetComponent<Renderer>().material.color=new Color(.76f,.77f,.73f);
             for(int i=0;i<7;i++)
             {
-                string path=(i==2||i==3?"Creatures/":i<2?"Characters/Library/":"Characters/")+Names[i];models[i]=Instantiate(Resources.Load<GameObject>(path));
+                string path=(i==2||i==3?"Creatures/":i<2?"Characters/Library/":"Characters/")+Names[i];models[i]=Instantiate(Resources.Load<GameObject>(path));InStudio(models[i]);
                 var archer=models[i].GetComponent<HeroMotion>()?.archer;
                 var mage=models[i].GetComponent<HeroMotion>()?.lumen;
                 if(mage!=null)
@@ -60,7 +67,7 @@ namespace Era
         }
         void LateUpdate()
         {
-            var camera=App.View.Camera;camera.GetComponent<StillwaterLens>().enabled=false;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.88f,.89f,.86f);camera.orthographic=true;
+            var camera=App.View.Camera;camera.GetComponent<StillwaterLens>().enabled=false;camera.cullingMask=1<<StudioLayer;camera.clearFlags=CameraClearFlags.SolidColor;camera.backgroundColor=new Color(.88f,.89f,.86f);camera.orthographic=true;
             if(Time.realtimeSinceStartup<next)return;
             foreach(var model in models)model.SetActive(false);
             if(phase<7)

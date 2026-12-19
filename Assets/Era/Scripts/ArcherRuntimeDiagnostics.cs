@@ -63,8 +63,19 @@ namespace Era
                 current=new PhaseResult{name=phaseNames[phase]};
             }
             var p=App.LocalPlayer;App.Paused=false;p.pendingLevels=0;p.invulnerability=999;p.grounded=true;p.crouching=false;
-            p.position=WorldMap.OnGround(0,0);p.velocity=Vector3.forward*(current.name=="Walk"?actor.walkSpeed:current.name=="Run"?7.8f:0);p.yaw=0;
-            foreach(var ally in App.State.players.Where(x=>x.id!=p.id)){ally.pendingLevels=0;ally.invulnerability=999;ally.grounded=true;ally.position=WorldMap.OnGround((ally.id==1?-1:1)*2.6f,0);ally.velocity=p.velocity;ally.yaw=0;}
+            p.position=WorldMap.OnGround(105,76);
+            p.velocity=Vector3.forward*(current.name=="Walk"?actor.walkSpeed:current.name=="Run"?actor.runSpeed:0);p.yaw=0;
+            foreach(var ally in App.State.players.Where(x=>x.id!=p.id))
+            {
+                ally.pendingLevels=0;ally.invulnerability=999;ally.grounded=true;
+                ally.position=WorldMap.OnGround(105+(ally.id==1?-1:1)*2.6f,76);
+                // Aura Weaver walks at the game base speed. At the archer's
+                // authored walk speed (~1 m/s) its blend tree is almost idle.
+                ally.velocity=ally.hero==Hero.Lumen
+                    ? Vector3.forward*GameData.BaseMoveSpeed*(current.name=="Walk"?1:current.name=="Run"?1.25f:0)
+                    : p.velocity;
+                ally.yaw=0;
+            }
             if(!entered)
             {
                 entered=true;actor.SetAiming(false,0);p.downed=false;p.hp=p.maxHp;report.authoredDeathEnabledByDefault=actor.useDraftDeathAnimation;
@@ -125,10 +136,10 @@ namespace Era
                 pendingShots.Add(new PendingShot{phase=current,count=count,frame=Time.frameCount,deadline=Time.realtimeSinceStartup+.25f});
                 seenArrowEvents=actor.ArrowEventCount;
             }
-            foreach(var hero in FindObjectsByType<HeroMotion>(FindObjectsSortMode.None).Where(h=>h.gameObject.activeInHierarchy&&h.skeletal!=null&&other.ContainsKey(h.Hero)))
+            foreach(var hero in FindObjectsByType<HeroMotion>(FindObjectsSortMode.None).Where(h=>h.gameObject.activeInHierarchy&&h.leftThigh!=null&&other.ContainsKey(h.Hero)))
             {
-                if(!otherStart.ContainsKey(hero.Hero))otherStart[hero.Hero]=hero.skeletal.leftThigh.localRotation;
-                float deg=Quaternion.Angle(otherStart[hero.Hero],hero.skeletal.leftThigh.localRotation);
+                if(!otherStart.ContainsKey(hero.Hero))otherStart[hero.Hero]=hero.leftThigh.localRotation;
+                float deg=Quaternion.Angle(otherStart[hero.Hero],hero.leftThigh.localRotation);
                 if(current.name=="Walk")other[hero.Hero].walkDegrees=Mathf.Max(other[hero.Hero].walkDegrees,deg);
                 if(current.name=="Run")other[hero.Hero].runDegrees=Mathf.Max(other[hero.Hero].runDegrees,deg);
             }

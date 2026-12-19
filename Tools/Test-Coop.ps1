@@ -27,12 +27,19 @@ try {
     $thirdArgs = $common + @('--smoke-client2', '-logFile', "`"$(Join-Path $artifacts 'client2-player.log')`"")
     $thirdProcess = Start-Process -FilePath $exe -ArgumentList $thirdArgs -PassThru -WindowStyle Hidden
     $thirdProcess.PriorityClass = 'BelowNormal'
-    if (-not $hostProcess.WaitForExit(55000) -or -not $clientProcess.WaitForExit(5000) -or -not $thirdProcess.WaitForExit(5000)) { throw 'Co-op smoke test timed out' }
+    if (-not $hostProcess.WaitForExit(90000) -or -not $clientProcess.WaitForExit(10000) -or -not $thirdProcess.WaitForExit(10000)) { throw 'Co-op smoke test timed out' }
+    $finalState = $null
+    $ids = @()
     foreach ($report in @($hostReport, $clientReport, $thirdReport)) {
         if (-not (Test-Path -LiteralPath $report)) { throw "Missing test report: $report" }
         $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
-        if (-not $result.ok -or $result.players -ne 3 -or -not $result.secondWeapons -or -not $result.auras -or -not $result.accessories -or -not $result.difficulty) { throw "Co-op check failed: $(Get-Content -LiteralPath $report -Raw)" }
-        Write-Output "PASS $report : players=$($result.players), ready=$($result.ready), jump=$($result.jump), chests=$($result.chests), gold=$($result.gold), music=$($result.music)"
+        if (-not $result.ok -or $result.players -ne 3 -or -not $result.secondWeapons -or -not $result.auras -or -not $result.accessories -or -not $result.difficulty -or -not $result.boss -or -not $result.portal -or -not $result.transition -or -not $result.defeat -or -not $result.rejoined -or $result.seed -ne 7341) { throw "Co-op check failed: $(Get-Content -LiteralPath $report -Raw)" }
+        $state = "$($result.seed)/$($result.finalStage)/$($result.finalKills)/$($result.cause)"
+        if ($null -ne $finalState -and $state -ne $finalState) { throw "Divergent co-op result: $state vs $finalState" }
+        if ($result.localId -notin 0,1,2 -or $result.localId -in $ids) { throw 'Invalid or duplicate co-op player ID' }
+        $ids += $result.localId
+        $finalState = $state
+        Write-Output "PASS $report : players=$($result.players), ready=$($result.ready), jump=$($result.jump), chests=$($result.chests), gold=$($result.gold), music=$($result.music), seed/world/kills/cause=$state"
     }
 } finally {
     foreach ($process in @($hostProcess, $clientProcess, $thirdProcess)) { if ($null -ne $process -and -not $process.HasExited) { Stop-Process -Id $process.Id } }

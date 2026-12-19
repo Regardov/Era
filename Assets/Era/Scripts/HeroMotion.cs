@@ -12,6 +12,42 @@ namespace Era
         public SkeletalActor skeletal;
         public ArcherAnimationDriver archer;
         public LumenAnimationDriver lumen;
+        // Use the existing faceted shader on opaque hero surfaces only. Preserve
+        // imported colours, UVs and the originals used by authoring tools.
+        readonly System.Collections.Generic.Dictionary<Material,Material> cloth =
+            new System.Collections.Generic.Dictionary<Material,Material>();
+        void Awake()
+        {
+            if(!Application.isPlaying)return;
+            var satin=Shader.Find("Era/Actor Satin");
+            if(satin==null||!satin.isSupported)return;
+            Color edge=heroType==Hero.Lumen?new Color(1,.70f,.27f):GameData.HeroColor(heroType);
+            foreach(var renderer in GetComponentsInChildren<Renderer>(true))
+            {
+                if(!(renderer is MeshRenderer || renderer is SkinnedMeshRenderer))continue;
+                var materials=renderer.sharedMaterials;
+                bool changed=false;
+                for(int i=0;i<materials.Length;i++)
+                {
+                    var src=materials[i];
+                    if(src==null || src.shader.name!="Standard" || src.GetFloat("_Mode")!=0 ||
+                        src.IsKeywordEnabled("_EMISSION") || src.IsKeywordEnabled("_NORMALMAP"))continue;
+                    if(!cloth.TryGetValue(src,out var mat))
+                    {
+                        mat=new Material(satin){name=src.name,color=src.color,mainTexture=src.mainTexture,
+                            mainTextureScale=src.mainTextureScale,mainTextureOffset=src.mainTextureOffset};
+                        mat.SetColor("_Accent",edge);
+                        cloth.Add(src,mat);
+                    }
+                    materials[i]=mat;changed=true;
+                }
+                if(changed)renderer.sharedMaterials=materials;
+            }
+        }
+        void OnDestroy()
+        {
+            foreach(var material in cloth.Values)Destroy(material);
+        }
         public void BindLumen(LumenAnimationDriver actor)
         {
             heroType=Hero.Lumen;lumen=actor;archer=null;skeletal=null;

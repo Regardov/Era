@@ -1,8 +1,8 @@
 param(
-    [string]$Tag = 'v0.32.0',
+    [string]$Tag = 'v0.33.0',
     [string]$Repository = 'Regardov/Era',
-    [string]$NotesFile = 'Docs/UPDATE-v0.32.md',
-    [string]$Archive = 'Releases/v0.32.0/Era-Windows.zip',
+    [string]$NotesFile = 'Docs/UPDATE-v0.33.md',
+    [string]$Archive = 'Releases/v0.33.0/Era-Windows.zip',
     [string[]]$PreserveUncommittedPaths = @()
 )
 $ErrorActionPreference = 'Stop'

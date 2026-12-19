@@ -178,7 +178,7 @@ namespace Era
                 for(int i=0;i<charged.Count&&i<24;i++){var a=charged[i];var b=charged[(i+1)%charged.Count];if(a==b||Vector3.Distance(a.position,b.position)>12)continue;WeaponEffect(10,a.position+Vector3.up,b.position+Vector3.up,1,WeaponKind.LightningStaff);DamageEnemy(b,p,35*Stack(p,ItemId.StormCircuit)*DamageMultiplier(p),false);}
             }
             if(Has(p,ItemId.TemporalDebt)&&p.itemTimers[I(ItemId.TemporalDebt)]<=0&&p.itemValues[I(ItemId.TemporalDebt)]>0)
-            {float debt=p.itemValues[I(ItemId.TemporalDebt)];p.itemValues[I(ItemId.TemporalDebt)]=0;p.safeTime=0;ApplyHealthDamage(p,debt);if(p.downed)return;}
+            {float debt=p.itemValues[I(ItemId.TemporalDebt)];p.itemValues[I(ItemId.TemporalDebt)]=0;p.safeTime=0;ApplyHealthDamage(p,debt,DamageCause.TemporalDebt);if(p.downed)return;}
             if(Ready(p,ItemId.DebtOfKing,30))
             {int shares=Mathf.Max(0,State.openedChests-p.itemCounters[I(ItemId.DebtOfKing)]);State.coins+=shares*2*Stack(p,ItemId.DebtOfKing);State.earnedCoins+=shares*2*Stack(p,ItemId.DebtOfKing);p.damage+=shares*.004f*Power(p,ItemId.DebtOfKing);}
             if(Has(p,ItemId.Chronicle)&&p.safeTime>=35)
@@ -361,13 +361,14 @@ namespace Era
             if(Ready(p,ItemId.ThornMail,2))Burst(p,p.position,4,damage*.8f*Stack(p,ItemId.ThornMail),sourceItem:ItemId.ThornMail);
             if(Ready(p,ItemId.RetaliationSeal,8)){p.shield=Mathf.Min(800,p.shield+25*Power(p,ItemId.RetaliationSeal));Burst(p,p.position,5,35*Power(p,ItemId.RetaliationSeal)*DamageMultiplier(p),sourceItem:ItemId.RetaliationSeal);}
         }
-        void ApplyHealthDamage(PlayerState p,float damage)
+        void ApplyHealthDamage(PlayerState p,float damage,DamageCause cause)
         {
             p.hp=Mathf.Max(0,p.hp-damage);if(p.hp>0)return;
             if(Has(p,ItemId.PhoenixAsh)&&p.itemCounters[I(ItemId.PhoenixAsh)]==0){p.itemCounters[I(ItemId.PhoenixAsh)]=1;Burst(p,p.position,10,180*Stack(p,ItemId.PhoenixAsh)*DamageMultiplier(p),Ailment.Burn,4,sourceItem:ItemId.PhoenixAsh);}
             if(p.reviveCharges>0){p.reviveCharges--;p.hp=p.maxHp*.55f;p.damage+=.25f;p.invulnerability=3;Effect(3,p.position,4);return;}
             if(Has(p,ItemId.ImmortalContract)&&p.itemCounters[I(ItemId.ImmortalContract)]<Stack(p,ItemId.ImmortalContract))
             {p.itemCounters[I(ItemId.ImmortalContract)]++;p.maxHp=Mathf.Max(1,p.maxHp*.8f);p.hp=p.maxHp;p.damage+=.4f;p.invulnerability=3;Effect(3,p.position,5);return;}
+            State.defeatCause=cause;
             p.downed=true;p.knockback=Vector3.zero;p.hitSlide=0;p.crouching=false;p.chargingShrine=-1;p.bleedout=25;p.position.y=WorldMap.Ground(p.position);p.grounded=true;p.velocity=Vector3.zero;p.bursts.Clear();
         }
         public void ApplyItem(PlayerState p,int item)
@@ -391,7 +392,7 @@ namespace Era
                 case ItemId.TrueSight:p.critDamage+=.20f;break;
                 case ItemId.BookOfKnowledge:
                     var slots=new List<int>();for(int n=0;n<p.weapons.Length;n++)if(p.weapons[n]>=0&&p.weaponLevels[n]<GameData.MaxWeaponLevel)slots.Add(n);
-                    if(slots.Count>0)GiveWeapon(p,(WeaponKind)p.weapons[slots[random.Next(slots.Count)]]);else GrantExperience(Mathf.Max(60,State.xpRequired/4));break;
+                    if(slots.Count>0)GiveWeapon(p,(WeaponKind)p.weapons[slots[upgradeRandom.Next(slots.Count)]]);else GrantExperience(Mathf.Max(60,State.xpRequired/4));break;
                 case ItemId.Magnet:p.pickupRange*=1.25f;break;
                 case ItemId.CrownOfGreed:p.goldGain+=.25f;p.xpGain+=.25f;break;
                 case ItemId.AngelWings:p.extraJumps+=p.items[item]==1?2:1;break;

@@ -113,7 +113,7 @@ namespace Era
         {Box(x,y,w,46,Soft,12);if(capturing){Text(value,x+14,y+10,w-28,30);return value;}return GUI.TextField(new Rect(x,y,w,46),value,max,field);}
         void Bar(float x,float y,float w,float h,float progress,Color c)
         {Flat(x,y,w,h,new Color(.025f,.035f,.045f,.9f));float smooth=capturing?progress:hudMotion.Value("bar/"+pageToken+"/"+x+"/"+y,progress,16);float f=w*Mathf.Clamp01(smooth);if(f>0){Flat(x,y,f,h,c);Flat(x,y,f,Mathf.Min(2,h/3),Color.Lerp(c,Color.white,.35f));}}
-        void Brand(float x=90,float y=84){Text("E R A",x,y,500,100,73,Ink,true);Text("S T I L L W A T E R   R E A C H",x+3,y+111,500,28,14,Sage,true);}
+        void Brand(float x=90,float y=84){Text("E R A",x,y,500,100,73,Ink,true);Text(I18n.P("S E V E N   R E A L M S","С Е М Ь   М И Р О В"),x+3,y+111,500,28,14,Sage,true);}
         void Home()
         {
             Box(54,48,570,804,Panel,28);Brand();
@@ -138,8 +138,15 @@ namespace Era
             Text(I18n.P("YOUR NAME","ВАШЕ ИМЯ"),82,367,374,23,13,Muted,true);App.PlayerName=Field(App.PlayerName,82,398,374,18);
             Text("TAKE ONE RELIC  /  PRESS R TO USE IT",82,465,374,23,12,Sage,true);
             for(int i=0;i<3;i++)if(Button(i==0?"Storm Compass":i==1?"Hourglass":"Home Shard",82+i*128,504,118,55,(int)App.SelectedRelic==i))App.SelectedRelic=(Relic)i;
-            Text(GameData.RelicDescription(App.SelectedRelic),82,583,374,84,16,Muted);
-            if(Button(App.State!=null?"Confirm loadout":App.Mode==SessionMode.Solo?"Begin the journey":"Enter the lobby",82,712,374,61,true))App.ConfirmCharacter();
+            Text(GameData.RelicDescription(App.SelectedRelic),82,575,374,76,16,Muted);
+            bool chooseSeed = App.State==null && App.Mode!=SessionMode.Join;
+            if(chooseSeed)
+            {
+                App.RunSeed=Field(App.RunSeed,260,656,196,10);
+                Text(App.ValidSeed?I18n.P("SEED · optional","SEED · необяз."):I18n.P("0 to 2147483647","0 – 2147483647"),
+                    82,652,174,46,14,App.ValidSeed?Sage:Red,true,TextAnchor.MiddleLeft);
+            }
+            if(Button(App.State!=null?"Confirm loadout":App.Mode==SessionMode.Solo?"Begin the journey":"Enter the lobby",82,712,374,61,true,!chooseSeed||App.ValidSeed))App.ConfirmCharacter();
             if(Button("Back",82,794,374,44)){if(App.State!=null)App.Page=MenuPage.Home;else App.Page=App.Mode==SessionMode.Solo?MenuPage.Home:App.Mode==SessionMode.Host?MenuPage.HostLobby:MenuPage.JoinLobby;}
             Box(1030,106,516,700,Panel);Text(GameData.HeroName(hero),1054,128,468,45,33,Ink,true);
             Text(I18n.P("WEAPON","ОРУЖИЕ"),1054,195,468,23,12,Sage,true);Icon(GameData.Weapons[weapon].icon,1056,232,43);
@@ -188,6 +195,7 @@ namespace Era
             Text(I18n.P("HOST IP ADDRESS","IP-АДРЕС ХОСТА"),122,385,620,25,13,Sage,true);App.Address=Field(App.Address,120,418,640);
             Text(I18n.P("Examples: 192.168.1.25 for LAN, or the host VPN address.","Например: 192.168.1.25 в локальной сети или VPN-адрес хоста."),122,480,620,44,15,Muted);
             if(Button(I18n.P("Choose hero and connect","Выбрать героя и подключиться"),120,580,640,60,true))App.BeginSelection(SessionMode.Join);
+            if(App.CanResume&&Button(I18n.P("Rejoin the run","Вернуться в забег"),120,656,640,60,true))App.ResumeRun();
             if(Button("Back",120,744,640,45))App.Page=MenuPage.Connection;
             Box(1015,617,495,178,Panel,22);Text(I18n.P("CONNECTION CHECK","ПЕРЕД ПОДКЛЮЧЕНИЕМ"),1044,641,435,26,14,Sage,true);
             Text(I18n.P("The host must keep the lobby open.\nAllow ERA through Windows Firewall.","Хост должен держать лобби открытым.\nРазрешите ERA доступ в брандмауэре Windows."),1044,682,435,92,18,Muted);
@@ -224,10 +232,13 @@ namespace Era
             Text(I18n.P("2 weapon slots · second at Lv.25","2 слота оружия · второй на ур.25"),40,p.shield>0?115:85,260,21,11,Muted);
             Box(672,18,256,35,Panel,7);Text(I18n.P("LEVEL ","УРОВЕНЬ ")+s.level,681,20,125,25,17,Ink,true,TextAnchor.MiddleLeft);
             Text(s.xp+" / "+s.xpRequired+" XP",806,23,111,20,10,Muted,false,TextAnchor.MiddleRight);Bar(681,48,237,2,capturing?s.xp/(float)s.xpRequired:xpFill,Color.Lerp(Blue,Ink,xpFlash));
-            Text(Clock(Mathf.Ceil(CampaignData.Remaining(s.stageElapsed))),724,146,152,28,21,CampaignData.Remaining(s.stageElapsed)<60?Red:Ink,true,TextAnchor.UpperCenter);
+            Box(936,18,58,35,Panel,7);
+            Text(Clock(Mathf.Ceil(CampaignData.Remaining(s.stageElapsed))),936,18,58,35,15,CampaignData.Remaining(s.stageElapsed)<60?Red:Ink,true,TextAnchor.MiddleCenter);
             Box(1394,24,182,48,Panel,14);Icon("gold",1405,35,24);Text(s.coins.ToString(),1432,34,52,28,18,Ink,true);Icon("skull",1491,35,24);Text(s.kills.ToString(),1520,34,48,28,18,Ink,true);
             Box(1000,24,370,48,Panel);
-            Text(s.postBossActive?I18n.P("HORDE ×2 · HP / DMG ×","ОРДА ×2 · ОЗ / УРОН ×")+Mathf.Pow(1.1f,s.postBossGrowthSteps).ToString("0.00"):s.phase==RunPhase.Victory?I18n.P("REALM CLEARED","ЭТАП ПРОЙДЕН"):s.waveActive?I18n.P("HORDE ","ОРДА ")+(s.wave-1)+" · "+I18n.P("INCOMING ","ПРИБЫВАЕТ ")+s.waveQuota:s.nextWave>0?I18n.P("NEXT HORDE IN ","СЛЕДУЮЩАЯ ОРДА ЧЕРЕЗ ")+Mathf.CeilToInt(s.nextWave)+I18n.P(" s"," с"):I18n.P("TEN MINUTES SURVIVED","ДЕСЯТЬ МИНУТ ПРОЙДЕНЫ"),1014,38,342,24,14,Sage,true,TextAnchor.UpperCenter);
+            if(s.stage==1&&s.bossSpawned&&!s.postBossActive)
+                Text(I18n.P("HORDE DISPERSED","ОРДА ОТСТУПИЛА"),1014,38,342,24,14,Sage,true,TextAnchor.UpperCenter);
+            else Text(s.postBossActive?I18n.P("HORDE ×2 · HP / DMG ×","ОРДА ×2 · ОЗ / УРОН ×")+Mathf.Pow(1.1f,s.postBossGrowthSteps).ToString("0.00"):s.phase==RunPhase.Victory?I18n.P("REALM CLEARED","ЭТАП ПРОЙДЕН"):s.waveActive?I18n.P("HORDE ","ОРДА ")+(s.wave-1)+" · "+I18n.P("INCOMING ","ПРИБЫВАЕТ ")+s.waveQuota:s.nextWave>0?I18n.P("NEXT HORDE IN ","СЛЕДУЮЩАЯ ОРДА ЧЕРЕЗ ")+Mathf.CeilToInt(s.nextWave)+I18n.P(" s"," с"):I18n.P("TEN MINUTES SURVIVED","ДЕСЯТЬ МИНУТ ПРОЙДЕНЫ"),1014,38,342,24,14,Sage,true,TextAnchor.UpperCenter);
             Box(1178,86,398,57,Panel);Text(I18n.P("REALM ","ЭТАП ")+s.stage+" / 7",1193,94,367,18,11,CampaignData.Color(s.stage),true);Text(CampaignData.Name(s.stage),1193,116,367,24,17,Ink,true);
             Minimap(s,1386,160,190,true);
             if(App.Online)
@@ -266,7 +277,28 @@ namespace Era
                 if(!drop.collecting&&Vector3.Distance(p.position,drop.position)<2.5f)Text("[ F ] "+GameData.Items[drop.content].name,pos.x-150,pos.y+28,300,40,15,GameData.Items[drop.content].color,true,TextAnchor.UpperCenter);
             }
             foreach(var e in s.enemies)if(e.kind==EnemyKind.Warden)
-            {Text(CampaignData.BossName(e.bossStage).ToUpperInvariant(),555,66,490,22,13,Ink,true,TextAnchor.UpperCenter);Bar(555,90,490,20,e.hp/e.maxHp,Red);Text(Mathf.CeilToInt(e.hp)+" / "+Mathf.CeilToInt(e.maxHp)+I18n.P(" HP"," ОЗ"),555,91,490,19,13,Ink,true,TextAnchor.UpperCenter);Text(I18n.P("IMMUNE TO STATUS EFFECTS","ИММУНИТЕТ К ЭФФЕКТАМ"),555,115,490,17,10,Sage,true,TextAnchor.UpperCenter);}
+            {
+                string title=CampaignData.BossName(e.bossStage).ToUpperInvariant();
+                string hint=I18n.P("IMMUNE TO STATUS EFFECTS","ИММУНИТЕТ К ЭФФЕКТАМ");
+                if(e.bossStage==1)
+                {
+                    int phase=Simulation.GrovePhase(e);
+                    title+=I18n.P("  ·  PHASE ","  ·  ФАЗА ")+phase+" / 3";
+                    if(e.windup>0 || s.hazards.Exists(h=>h.style==1&&!h.triggered))
+                        hint=I18n.P("LEAVE THE MARKED AREA","ВЫЙДИТЕ ИЗ ЗОНЫ УДАРА");
+                    else if(Simulation.GroveOpening(s,e))
+                        hint=!s.multiplayer && p.hero==Hero.Lumen
+                            ? I18n.P("KEEP THE WARDEN IN YOUR AURA  ×","ДЕРЖИТЕ СТРАЖА В АУРЕ  ×")+Simulation.GroveAuraCounter
+                            : I18n.P("COUNTERATTACK","КОНТРАТАКУЙТЕ");
+                    else if(phase==2)hint=I18n.P("ROOTS  ·  SIDESTEP","КОРНИ  ·  УХОДИТЕ ВБОК");
+                    else if(phase==3)hint=I18n.P("KEEP CLEAR OF THE WARDEN AND ALLIES","ДЕРЖИТЕ ДИСТАНЦИЮ ОТ СТРАЖА И СОЮЗНИКОВ");
+                }
+                Box(580,60,440,79,Panel,8);
+                Text(title,590,63,420,22,14,Ink,true,TextAnchor.MiddleCenter);
+                Bar(592,88,416,19,e.hp/e.maxHp,Red);
+                Text(Mathf.CeilToInt(e.hp)+" / "+Mathf.CeilToInt(e.maxHp)+I18n.P(" HP"," ОЗ"),592,88,416,19,13,Ink,true,TextAnchor.MiddleCenter);
+                Text(hint,587,109,426,25,13,e.windup>0?new Color(1,.70f,.42f):Sage,true,TextAnchor.MiddleCenter);
+            }
             if(s.portal.active)
             {
                 WorldLabel(s.portal.position+Vector3.up*4.2f,I18n.P("NEXT REALM","СЛЕДУЮЩИЙ МИР"),Panel);
@@ -576,14 +608,34 @@ namespace Era
             if(Button(paused?"Keep wandering":"Save & return",512,739,576,42,true)){App.SavePreferences();if(paused)App.Paused=false;else App.Page=MenuPage.Home;}
             if(paused&&Button("Return to main menu",512,792,576,36))App.ReturnToMenu();
         }
+        static string FinalBlow(WorldState s)
+        {
+            switch(s.defeatCause)
+            {
+                case DamageCause.Elite: return I18n.P("Elite guardian","Элитный страж");
+                case DamageCause.BossStrike: return CampaignData.BossName(s.stage)+I18n.P(" · direct hit"," · прямой удар");
+                case DamageCause.BossZone: return CampaignData.BossName(s.stage)+I18n.P(" · area attack"," · удар по площади");
+                case DamageCause.TemporalDebt: return GameData.Items[(int)ItemId.TemporalDebt].name;
+                default: return I18n.P("Enemy attack","Атака противника");
+            }
+        }
+
         void Results()
         {
             var s=App.State;bool won=s.phase==RunPhase.Victory;Flat(0,0,1600,900,new Color(.27f,.36f,.31f,.64f));Box(355,162,890,586,Panel,30);
-            Text(won?"A little light wins.":"Every ending is a beginning.",395,209,810,65,40,Ink,true,TextAnchor.UpperCenter);
-            Text(won?"The Warden has fallen. Stillwater can breathe again.":"Rest a moment. There is always another way through.",415,302,770,60,23,Muted,false,TextAnchor.UpperCenter);
+            Text(won?I18n.P("Seven realms restored","Семь миров спасены"):I18n.P("Run ended","Забег окончен"),395,203,810,65,40,Ink,true,TextAnchor.UpperCenter);
+            Text(s.stage+" / "+CampaignData.StageCount+"   ·   "+CampaignData.Name(s.stage),415,279,770,42,26,Sage,true,TextAnchor.UpperCenter);
+            Text(won?I18n.P("The Rift has closed.","Разлом закрыт."):I18n.P("Final blow — ","Последний удар — ")+FinalBlow(s),410,338,780,48,21,Muted,false,TextAnchor.UpperCenter);
             string[] values={Clock(s.elapsed),s.kills.ToString(),s.earnedCoins.ToString(),s.openedChests.ToString()};string[] names={"TIME","KILLS","GOLD FOUND","CHESTS"};
             for(int i=0;i<4;i++){float x=393+i*207;Text(values[i],x,419,192,54,35,Ink,true,TextAnchor.UpperCenter);Text(names[i],x,487,192,29,14,Sage,true,TextAnchor.UpperCenter);}
-            if(Button("Return to the sanctuary",415,613,770,63,true))App.ReturnToMenu();
+            Text("SEED   "+s.seed,415,548,770,40,20,Sage,true,TextAnchor.UpperCenter);
+            if(Button("Return to the sanctuary",415,613,370,63,true))App.ReturnToMenu();
+            if(Button(I18n.P("Replay solo","Повторить соло"),805,613,380,63))
+            {
+                App.RunSeed=s.seed.ToString();
+                App.ReturnToMenu();
+                App.BeginSelection(SessionMode.Solo);
+            }
         }
         static string Clock(float seconds)=>Mathf.FloorToInt(seconds/60).ToString("00")+":"+Mathf.FloorToInt(seconds%60).ToString("00");
         void OnDestroy(){capture?.Dispose();if(disc!=null)Destroy(disc);if(mapTexture!=null)Destroy(mapTexture);if(font!=null)Destroy(font);}

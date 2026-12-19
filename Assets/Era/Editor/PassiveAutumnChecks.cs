@@ -78,6 +78,8 @@ namespace Era.Editor
             {
                 WorldMap.SetStage(stage);MapSurface(stage);Check(Mathf.Approximately(CampaignData.BossHealth(stage),bossHp[stage-1]),"boss HP increases by 50 percent in realm "+stage);Check(WorldMap.Buildings.Count>=16,"settlements distributed through realm "+stage);var quadrants=new HashSet<int>();
                 var sim=new Simulation(5900+stage);var climber=sim.AddPlayer(0,"Climber",Hero.Ember);sim.Start();sim.State.enemies.Clear();
+                sim.State.stage=stage;WorldMap.SetStage(stage);sim.State.spawnTimer=100000;
+                sim.State.resourceNodes.Clear();climber.weapons=new[]{-1,-1};
                 foreach(var b in WorldMap.Buildings)
                 {
                     quadrants.Add((b.position.x>0?1:0)+(b.position.z>0?2:0));
@@ -86,20 +88,39 @@ namespace Era.Editor
                     Check(!WorldMap.InWater(b.position.x,b.position.z,7),"building foundation avoids streams");
                     var rotation=Quaternion.Euler(0,b.angle,0);var start=b.position+rotation*Vector3.forward*(b.HalfSize.y+.92f);start.y=WorldMap.Ground(start);
                     var blocked=ActorBodies.Move(sim.State,start,rotation*Vector3.back*1.5f,ActorBodies.Player(climber));Check(!WorldMap.BuildingContains(b,blocked,-.02f),"ground movement cannot pass through building "+stage);
-                    climber.position=start;climber.grounded=false;climber.verticalSpeed=10.8f;climber.jumpBuffer=0;climber.coyoteTime=0;bool landed=false;
-                    for(int frame=0;frame<90;frame++)
+                    // An ordinary jump must work from at least one facade. The eaves
+                    // are lower than the ridge, especially on hillside cottages.
+                    bool landed=false;
+                    foreach(var side in new[]{Vector3.right,Vector3.left,Vector3.forward,Vector3.back})
                     {
-                        var local=Quaternion.Euler(0,-b.angle,0)*(climber.position-b.position);bool onRoofFootprint=Mathf.Abs(local.x)<b.HalfSize.x-.05f&&Mathf.Abs(local.z)<b.HalfSize.y-.05f;
-                        Vector3 planar=onRoofFootprint?Vector3.zero:rotation*Vector3.back*(4f/30f);
-                        climber.position=ActorBodies.Move(sim.State,climber.position,planar,ActorBodies.Player(climber));
-                        float feet=climber.position.y;climber.verticalSpeed-=24f/30f;float nextFeet=feet+climber.verticalSpeed/30f;float support=ActorBodies.Support(sim.State,climber,climber.position,feet);
-                        if(nextFeet<=support){climber.position.y=support;climber.verticalSpeed=0;climber.grounded=true;landed=true;break;}
-                        climber.position.y=nextFeet;
+                        if(ReachRoof(sim,climber,b,rotation*side,side.x==0?b.HalfSize.y:b.HalfSize.x))
+                        {landed=true;break;}
                     }
-                    float roof=b.PlatformTop(climber.position);Check(landed&&WorldMap.BuildingContains(b,climber.position,-.25f)&&Mathf.Abs(climber.position.y-roof)<.18f,"jump lands on reachable roof in realm "+stage+" building "+b.ruined);
+                    Check(landed,"jump lands on reachable roof in realm "+stage+" at "+b.position);
+
                 }
                 Check(quadrants.Count==4,"buildings appear in every map quadrant");
             }
+        }
+        static bool ReachRoof(Simulation sim,PlayerState player,WorldBuilding building,Vector3 outward,float half)
+        {
+            var start=building.position+outward*(half+1.6f);
+            start.y=WorldMap.Ground(start);
+            player.position=start;player.grounded=true;player.verticalSpeed=player.jumpBuffer=player.coyoteTime=0;
+            var input=new InputFrame{jump=true,jumpHeld=true};
+            var inputs=new Dictionary<int,InputFrame>{{player.id,input}};
+            for(int frame=0;frame<60;frame++)
+            {
+                bool inside=WorldMap.BuildingContains(building,player.position,-.32f);
+                input.x=inside?0:-outward.x;
+                input.z=inside?0:-outward.z;
+                sim.Step(1f/30,inputs);
+                input.jump=false;
+                if(player.grounded)
+                    return WorldMap.BuildingContains(building,player.position,-.25f) &&
+                        Mathf.Abs(player.position.y-building.PlatformTop(player.position))<.035f;
+            }
+            return false;
         }
         static void MapSurface(int stage)
         {

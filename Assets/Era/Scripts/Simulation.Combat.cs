@@ -32,7 +32,7 @@ namespace Era
             chest.rewardKind=RewardKind.Item;
             chest.rewardRarity=RollRarity(owner,chest.tier);
             var pool=new List<int>();for(int i=0;i<GameData.Items.Length;i++)if(ItemCatalog.IsAvailable(i)&&(int)GameData.Items[i].rarity==chest.rewardRarity)pool.Add(i);
-            chest.reward=pool[random.Next(pool.Count)];
+            chest.reward=pool[lootRandom.Next(pool.Count)];
             var towardOpener=owner.position-chest.position;towardOpener.y=0;
             if(towardOpener.sqrMagnitude<.01f)towardOpener=-(Quaternion.Euler(0,owner.yaw,0)*Vector3.forward);
             var floor=WorldMap.Resolve(chest.position,towardOpener.normalized*1.7f,.3f);floor.y=WorldMap.Ground(floor);

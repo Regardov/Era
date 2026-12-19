@@ -47,7 +47,7 @@ namespace Era
             }
             else if(phase==8&&age>10)
             {
-                report.aftermath=App.State.postBossActive&&App.State.portal.active&&App.State.enemies.Count>0&&Mathf.Abs(App.Simulation.SpawnInterval-1.1f/8)<.0001f;
+                report.aftermath=App.State.postBossActive&&App.State.portal.active&&App.State.enemies.Count>0&&Mathf.Abs(App.Simulation.SpawnInterval-1.1f/3.4f)<.0001f;
                 var enemy=App.State.enemies[0];enemy.position=WorldMap.OnGround(target.x,target.z+6);enemy.spawnGrace=1000;
                 float hp=enemy.maxHp,damage=enemy.damage;App.State.spawnTimer=1000;
                 while(App.State.postBossGrowthSteps<2)App.Simulation.Step(.05f,new System.Collections.Generic.Dictionary<int,InputFrame>());
@@ -61,7 +61,7 @@ namespace Era
             }
             else if(phase==10&&age>13)
             {
-                report.ok=report.icons&&report.suppliedIcons==120&&report.streams&&report.shrubs&&report.oldTrees&&report.grass&&report.bossHud&&report.aftermath&&report.growth&&report.reset&&report.renderers<800&&report.partyScale==4;
+                report.ok=report.icons&&report.suppliedIcons==120&&report.streams&&report.shrubs&&report.oldTrees&&report.grass&&report.bossHud&&report.aftermath&&report.growth&&report.reset&&report.renderers<800&&report.partyScale==1.25f;
                 File.WriteAllText(Path.Combine(folder,"smoke-meadow.json"),JsonUtility.ToJson(report,true));Debug.Log("ERA_MEADOW "+JsonUtility.ToJson(report));enabled=false;Application.Quit(report.ok?0:2);
             }
             if(age>35)Application.Quit(3);

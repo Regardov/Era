@@ -25,7 +25,7 @@ namespace Era
                 owner.chargingShrine=shrine.id;var facing=shrine.position-owner.position;facing.y=0;if(facing.sqrMagnitude>.01f)owner.yaw=Mathf.Atan2(facing.x,facing.z)*Mathf.Rad2Deg;shrine.charge=Mathf.Min(5,shrine.charge+dt);
                 if(shrine.charge<5)continue;
                 var options=new List<int>();for(int n=0;n<8;n++)if(n!=0||owner.extraJumps<3)options.Add(n);
-                shrine.buff=options[random.Next(options.Count)];shrine.spent=true;owner.chargingShrine=-1;
+                shrine.buff=options[upgradeRandom.Next(options.Count)];shrine.spent=true;owner.chargingShrine=-1;
                 ApplyBlessing(owner,shrine.buff);Effect(12,shrine.position,5);Reward(owner,RewardKind.Blessing,shrine.buff);
             }
             State.rewards.RemoveAll(n=>(n.life-=dt)<=0);

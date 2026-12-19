@@ -30,6 +30,24 @@ namespace Era
         int phase=-1,lastShot,startJump,startLand,frameIndex,lastStateHash;float start,phaseStart,nextFrame,airTime,lastNormalized;
         bool entered,jumpSent,extraSent,record,airReference,actionSent;Quaternion firstAirThigh;Vector3 mount;
         string folder;Mesh baked;Transform platform;Light key;Texture2D frame;Font font;FrameCapture capture;
+        Vector3 runway;
+        // The origin is inside Yggdrasil. Find a straight, collision-free test lane
+        // instead of measuring an idle pose while pushing against a root.
+        internal static Vector3 FindRunway()
+        {
+            for(int x=80;x<=190;x+=5)
+            for(int z=50;z<=150;z+=5)
+            {
+                bool clear=true;
+                for(int offset=-6;offset<=30;offset++)
+                {
+                    var point=WorldMap.OnGround(x,z+offset);
+                    if(!WorldMap.ClearLocation(point,1.1f)){clear=false;break;}
+                }
+                if(clear)return WorldMap.OnGround(x,z);
+            }
+            throw new InvalidOperationException("No clear movement lane in the first realm");
+        }
         void Start()
         {
             var args=Environment.GetCommandLineArgs();int i=Array.IndexOf(args,"--capture-folder");folder=i>=0?args[i+1]:Path.GetFullPath("Artifacts/ArcherRefinement");Directory.CreateDirectory(folder);
@@ -39,7 +57,7 @@ namespace Era
             {names=names.Concat(new[]{"RunCast","RunCastShoot","TurnShoot","AirAim","IdleTurn","HitMove"}).ToArray();durations=durations.Concat(new[]{2.2f,2.6f,2.6f,2.2f,2f,2.2f}).ToArray();}
             Application.logMessageReceived+=Log;App.SelectedHero=Hero.Ember;App.Solo();App.State.multiplayer=true;
             App.State.enemies.Clear();App.State.resourceNodes.Clear();App.State.spawnTimer=100000;
-            App.LocalPlayer.position=WorldMap.OnGround(0,0);App.LocalPlayer.weapons=new[]{-1,-1};App.LocalPlayer.lastWeapon=(int)WeaponKind.Bow;App.LocalPlayer.invulnerability=999;
+            runway=FindRunway();App.LocalPlayer.position=runway;App.LocalPlayer.weapons=new[]{-1,-1};App.LocalPlayer.lastWeapon=(int)WeaponKind.Bow;App.LocalPlayer.invulnerability=999;
             start=Time.realtimeSinceStartup;baked=new Mesh();frame=new Texture2D(640,720,TextureFormat.RGB24,false);
             font=Font.CreateDynamicFontFromOSFont("Arial",16);capture=new FrameCapture(font);
             gameObject.AddComponent<ArcherRefinementInputStage>().owner=this;
@@ -68,6 +86,9 @@ namespace Era
             float age=now-phaseStart;
             if(!entered)
             {
+                if(current.name=="Run" || current.name=="RunJump" || current.name=="RunShoot" ||
+                    current.name=="RunCast" || current.name=="RunCastShoot" || current.name=="HitMove")
+                    p.position=runway;
                 entered=true;actionSent=false;App.State.enemies.Clear();target=null;p.weapons=new[]{-1,-1};actor.SetAiming(false,0);p.extraJumps=current.name=="DoubleJump"?1:0;p.qCooldown=0;
                 if(current.name=="AirAim")actor.SetAiming(true,30);
                 if(current.name=="Reverse"||current.name=="BowDraw")actor.SetAiming(true,0);

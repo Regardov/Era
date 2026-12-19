@@ -9,13 +9,32 @@ namespace Era
         string[] args;string folder;float start;bool smoke,client,readyPressed,readySeen,jumpIssued,jumpSeen,castIssued,castsSeen,xpGranted,reported,lobbyShot,gameShot,jumpShot;
         bool homeShot,characterShot,tourStarted,groveShot,upgradeShot,levelKeepsMoving,crouchSeen,channelSeen,third,milestoneGranted,fixtureReady;float pendingAt=-1;int exit,chosenOffer=-1;
         GameApp App=>GameApp.Instance;
-        [Serializable]class Report {public bool ok,connected,ready,jump,actions,music,noLevelPause,crouch,blessing,reward,auras,accessories,secondWeapons,difficulty;public int players,localId,level,kills,items,chests,gold,weapons,hostWeapons;}
+        Report progress;
+        float bossAt=-1,dropAt=-1,portalAt=-1;
+        bool bossSeen,portalSeen,transitionSeen,dropSeen,restored;
+        [Serializable]class Report
+        {
+            public bool ok,connected,ready,jump,actions,music,noLevelPause,crouch,blessing,reward,auras,accessories,secondWeapons,difficulty;
+            public int players,localId,level,kills,items,chests,gold,weapons,hostWeapons;
+            public bool boss,portal,transition,defeat,rejoined;
+            public int seed,finalStage,finalKills;
+            public string cause;
+        }
         void Start()
         {
             args=Environment.GetCommandLineArgs();start=Time.realtimeSinceStartup;folder=Path.GetFullPath(Path.Combine(Application.dataPath,"..","Artifacts"));
             int at=Array.IndexOf(args,"--capture-folder");if(at>=0&&at+1<args.Length)folder=args[at+1];Directory.CreateDirectory(folder);
             third=Has("--smoke-client2");smoke=Has("--smoke-host")||Has("--smoke-client")||third;client=Has("--smoke-client")||third;
-            if(smoke){I18n.Language=client?GameLanguage.Russian:GameLanguage.English;App.Address="127.0.0.1";App.PlayerName=third?"Lumen":client?"Willow":"Rowan";App.SelectedHero=third?Hero.Lumen:client?Hero.Echo:Hero.Ember;App.SelectedRelic=Relic.StormCompass;if(client)App.Join();else App.Host();}
+            if(smoke)
+            {
+                I18n.Language=client?GameLanguage.Russian:GameLanguage.English;
+                App.Address="127.0.0.1";App.PlayerName=third?"Lumen":client?"Willow":"Rowan";
+                App.BeginSelection(client?SessionMode.Join:SessionMode.Host);
+                if(!client)App.RunSeed="7341";
+                App.SelectedHero=third?Hero.Lumen:client?Hero.Echo:Hero.Ember;
+                App.SelectedRelic=Relic.StormCompass;
+                App.ConfirmCharacter();
+            }
             else if(Has("--capture-lumen")){App.BeginSelection(SessionMode.Solo);App.SelectedHero=Hero.Lumen;I18n.Language=GameLanguage.Russian;}
             else if(Has("--capture-auras")){App.SelectedHero=Hero.Lumen;App.Solo();App.Simulation.GrantExperience(GameData.ExperienceRequired(1));App.Simulation.ChooseItem(App.LocalPlayer,0);I18n.Language=GameLanguage.Russian;}
             else if(Has("--capture-milestone")){App.SelectedHero=Hero.Lumen;App.Solo();int xp=0;for(int level=1;level<25;level++)xp+=GameData.ExperienceRequired(level);App.Simulation.GrantExperience(xp);int n=0;while(App.LocalPlayer.offerKind!=RewardKind.Weapon&&n++<100)App.Simulation.ChooseItem(App.LocalPlayer,0);I18n.Language=GameLanguage.Russian;}
@@ -55,13 +74,14 @@ namespace Era
                 return;
             }
             var s=App.State;var me=App.LocalPlayer;var input=App.LocalInput;
+            if(third && dropSeen && !restored && App.CanResume && age-dropAt>1)App.ResumeRun();
             if(s!=null&&s.players.Count==GameData.MaxPlayers)
             {
                 if(s.players.TrueForAll(p=>p.ready))readySeen=true;
                 if(!lobbyShot&&age>4){Shot(third?"lobby-client2.png":client?"lobby-client.png":"lobby-host.png");lobbyShot=true;}
-                if(s.phase==RunPhase.Lobby&&!readyPressed&&age>6){App.ToggleReady();readyPressed=true;}
+                if(s.phase==RunPhase.Lobby&&App.Page!=MenuPage.Characters&&!readyPressed&&age>6){App.ToggleReady();readyPressed=true;}
             }
-            if(s?.phase==RunPhase.Playing&&me!=null)
+            if(s?.phase==RunPhase.Playing&&me!=null&&s.stage==1)
             {
                 // This scenario measures replication and progression, not survival. Dash
                 // applies its own short invulnerability, so refresh the fixture each frame.
@@ -124,7 +144,8 @@ namespace Era
             }
             // Lumen has two decisions per level. Wait for the replicated milestone on all peers,
             // allowing for different process start times and snapshot/choice latency.
-            if(age>32&&!reported&&(s!=null&&s.players.Count==GameData.MaxPlayers&&s.players.TrueForAll(p=>p.weapons[1]>=0)||age>39))
+            if(progress==null && (s?.phase==RunPhase.Playing && s.elapsed>22 &&
+                s.players.Count==GameData.MaxPlayers && s.players.TrueForAll(p=>p.weapons[1]>=0) || age>61))
             {
                 int items=0;if(me!=null)foreach(int count in me.items)items+=count;
                 var report=new Report{connected=s?.players.Count==GameData.MaxPlayers,localId=App.LocalId,ready=readySeen,jump=jumpSeen,actions=castsSeen,music=SynthAudio.Instance!=null&&SynthAudio.Instance.MusicReady,
@@ -134,11 +155,62 @@ namespace Era
                 report.accessories=s!=null&&s.players.TrueForAll(p=>p.accessorySlots.Length==4&&Array.TrueForAll(p.accessorySlots,a=>a>=0)&&Array.TrueForAll(p.accessoryLevels,l=>l>0)&&Array.Exists(p.accessoryLevels,l=>l>1));
                 if(!report.auras&&s!=null)File.WriteAllText(Path.Combine(folder,third?"smoke-aura-client2.json":client?"smoke-aura-client.json":"smoke-aura-host.json"),JsonUtility.ToJson(s));
                 report.secondWeapons=s!=null&&s.players.TrueForAll(p=>p.weapons.Length==2&&p.weapons[1]>=0);
-                report.difficulty=s!=null&&Mathf.Approximately(s.enemyPartyScale,4);
+                report.difficulty=s!=null&&Mathf.Approximately(s.enemyPartyScale,1.25f);
                 report.ok=report.connected&&report.ready&&report.jump&&report.actions&&report.music&&report.noLevelPause&&report.crouch&&report.blessing&&report.level>=25&&report.reward&&report.auras&&report.accessories&&report.secondWeapons&&report.difficulty&&report.chests>0&&report.gold>0&&s.phase==RunPhase.Playing;
+                progress=report;
+            }
+            if(s?.phase==RunPhase.Playing && me!=null)
+            {
+                bossSeen|=s.enemies.Exists(e=>e.kind==EnemyKind.Warden);
+                portalSeen|=s.portal.active;
+                transitionSeen|=s.stage==2 && s.players.Count==GameData.MaxPlayers && s.players.TrueForAll(p=>p.weapons[1]>=0);
+                if(third && !dropSeen && bossSeen && progress!=null)
+                {
+                    App.SimulateLostConnection();
+                    dropSeen=App.CanResume;dropAt=age;
+                    return;
+                }
+                if(!third && bossSeen && s.players.Count==2)dropSeen=true;
+                if(dropSeen && s.stage==1 && s.players.Count==3 && (!third || App.LocalId==progress.localId))
+                    restored|=s.players.Exists(p=>p.hero==Hero.Lumen && p.weapons[1]>=0 && Array.FindAll(p.auraLevels,n=>n>0).Length==GameData.MaxAuras);
+                // Accelerated host fixture. Allow several snapshots of each phase before
+                // moving on. The host waits for Lumen to return before finishing the boss.
+                if(!client && progress!=null)
+                {
+                    if(s.stage==1 && bossAt<0 && s.elapsed>23)
+                    {
+                        me.position=s.bossStatuePosition;
+                        if(App.Simulation.TrySummonBoss(me) && s.bossSpawned)bossAt=s.elapsed;
+                    }
+                    else if(s.stage==1 && restored && s.elapsed-bossAt>2)
+                    {
+                        var boss=s.enemies.Find(e=>e.kind==EnemyKind.Warden);
+                        if(boss!=null)App.Simulation.DamageEnemy(boss,me,boss.hp*2,false);
+                        if(s.portal.active && portalAt<0)portalAt=s.elapsed;
+                        if(s.portal.active && s.elapsed-portalAt>1.5f)
+                        {
+                            me.position=s.portal.position;
+                            App.Simulation.TryUsePortal(me);
+                        }
+                    }
+                    else if(s.stage==2 && s.stageElapsed>1.5f)
+                        foreach(var p in s.players)
+                        {
+                            p.invulnerability=0;p.dodge=0;
+                            App.Simulation.DamagePlayer(p,1000000);
+                        }
+                }
+            }
+            if(!reported && progress!=null && (s?.phase==RunPhase.Defeat || age>61))
+            {
+                var report=progress;
+                report.boss=bossSeen;report.portal=portalSeen;report.transition=transitionSeen;report.rejoined=restored;
+                report.defeat=s?.phase==RunPhase.Defeat && s.players.Count==GameData.MaxPlayers;
+                report.seed=s?.seed??0;report.finalStage=s?.stage??0;report.finalKills=s?.kills??0;report.cause=s?.defeatCause.ToString();
+                report.ok &= report.boss && report.portal && report.transition && report.defeat && report.rejoined && report.finalStage==2;
                 string json=JsonUtility.ToJson(report);File.WriteAllText(Path.Combine(folder,third?"smoke-client2.json":client?"smoke-client.json":"smoke-host.json"),json);Debug.Log("ERA_SMOKE "+json);exit=report.ok?0:2;reported=true;
             }
-            if(age>(client?42:45))Application.Quit(exit);
+            if(age>(client?63:65))Application.Quit(exit);
         }
     }
 }

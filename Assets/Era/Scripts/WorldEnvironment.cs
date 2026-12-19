@@ -5,7 +5,7 @@ namespace Era
 {
     public sealed class WorldEnvironment : MonoBehaviour
     {
-        public const int CurrentVersion=27;
+        public const int CurrentVersion=28;
         public int bakedVersion,stage=1;
         public string mapName="Seven Realms / streams, rolling hills, old trees and living meadow";
         bool runtimeGenerated;

@@ -104,7 +104,7 @@ namespace Era.Editor
                 {
                     var coop=new Simulation(741+stage,true);for(int id=0;id<party;id++)coop.AddPlayer(id,"Boss HP",(Hero)id);
                     coop.State.stage=stage;WorldMap.SetStage(stage);var partyBoss=coop.SpawnEnemy(EnemyKind.Warden);
-                    Check(partyBoss.maxHp==bossHp[stage-1]*Mathf.Pow(2,party-1),"boss HP retains co-op scaling in realm "+stage+" / party "+party);
+                    Check(Mathf.Approximately(partyBoss.maxHp,bossHp[stage-1]*(party==2?1.8f:2.6f)),"independent boss HP scaling in realm "+stage+" / party "+party);
                 }
             }
             s=New();p=s.State.Player(0);p.goldGain=1.5f;var e=s.SpawnEnemy(EnemyKind.Skeleton);e.position=p.position+Vector3.forward*250;s.DamageEnemy(e,p,999999);

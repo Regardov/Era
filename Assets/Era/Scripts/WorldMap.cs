@@ -51,7 +51,7 @@ namespace Era
         {
             float r=Mathf.Sqrt(x*x+z*z),blend=Mathf.SmoothStep(0,1,Mathf.InverseLerp(16,39,r));
             foreach(var landmark in Landmarks)if(landmark.x!=0||landmark.z!=0)
-                blend*=Mathf.SmoothStep(0,1,Mathf.InverseLerp(7,17,Vector2.Distance(new Vector2(x,z),new Vector2(landmark.x,landmark.z))));
+                blend*=Mathf.SmoothStep(0,1,Mathf.InverseLerp(7,Stage>=4?25:17,Vector2.Distance(new Vector2(x,z),new Vector2(landmark.x,landmark.z))));
             float broad=(Mathf.PerlinNoise(x*.012f+Stage*7.31f,z*.012f+91)-.45f)*(10+Stage*1.7f);
             float ridge=Mathf.Sin(x*.022f+Stage*.8f)*Mathf.Cos(z*.019f-Stage*.37f)*(2.2f+Stage*.35f);
             float detail=(Mathf.PerlinNoise(x*.046f+19,z*.046f+Stage*2)-.5f)*1.2f;
@@ -125,7 +125,15 @@ namespace Era
                 float min=p.y,max=p.y;
                 for(int k=0;k<8;k++){float a=k*Mathf.PI/4,h=Height(p.x+Mathf.Cos(a)*6,p.z+Mathf.Sin(a)*6);min=Mathf.Min(min,h);max=Mathf.Max(max,h);}
                 if(!clear||max-min>2.6f)continue;
-                result.Add(new WorldBuilding{position=new Vector3(p.x,max,p.z),size=.85f+(float)rng.NextDouble()*.25f,angle=(float)rng.NextDouble()*360,ruined=i%4==3});break;
+                var building=new WorldBuilding{position=new Vector3(p.x,max,p.z),size=.85f+(float)rng.NextDouble()*.25f,angle=(float)rng.NextDouble()*360,ruined=i%4==3};
+                // Foundations follow the high side of a hill. Keep at least one
+                // eave within a normal jump, including room for the capsule to clear it.
+                var side=Quaternion.Euler(0,building.angle,0)*Vector3.right;
+                var runUp=side*(building.HalfSize.x+1.6f);
+                float bestApproach=Mathf.Max(Ground(p+runUp),Ground(p-runUp));
+                float landing=building.PlatformTop(p+side*(building.HalfSize.x-.6f));
+                if(landing-bestApproach>1.91f)continue;
+                result.Add(building);break;
             }
             return result;
         }

@@ -7,6 +7,7 @@ namespace Era
     public enum Hero { Ember, Echo, Lumen }
     public enum Relic { StormCompass, Hourglass, HomeShard }
     public enum RunPhase { Lobby, Playing, Victory, Defeat }
+    public enum DamageCause { Enemy, Elite, BossStrike, BossZone, TemporalDebt }
     public enum EnemyKind { Wisp, Brute, Stalker, Warden, Skeleton, SkeletonArcher, Revenant, Necromancer, StoneGolem, CrystalGolem, Slime, AcidSlime, Ogre, OgreShaman, Bat, Gargoyle }
     public enum PickupKind { Experience, Gold }
     public enum MenuPage { Home, Characters, Connection, HostLobby, JoinLobby, Settings, Catalogue }
@@ -172,6 +173,7 @@ namespace Era
     [Serializable] public sealed class HazardState
     {
         public int id, style;
+        public DamageCause cause;
         public Vector3 position;
         public float radius, delay, life, damage, tick;
         public bool triggered;
@@ -220,6 +222,7 @@ namespace Era
     public sealed class WorldState
     {
         public RunPhase phase;
+        public DamageCause defeatCause;
         public int seed = 7341, wave = 1, level = 1, xp, xpRequired = GameData.ExperienceRequired(1), kills, nextId = 10;
         public float elapsed, stageElapsed, spawnTimer, nextWave = 60;
         public int spawnCursor;
@@ -297,7 +300,7 @@ namespace Era
     public static class GameData
     {
         public const int Port = 7777;
-        public const int Protocol = 18;
+        public const int Protocol = 19;
         public const int MaxPlayers = 3;
         public const float ArenaRadius = 300;
         public const int ChestCount=30,ResourceNodeCount=72;

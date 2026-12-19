@@ -8,15 +8,58 @@ namespace Era
     public sealed partial class Simulation
     {
         public WorldState State { get; private set; }
-        readonly System.Random random;
+        System.Random random, encounterRandom, spawnRandom, lootRandom, upgradeRandom, routeRandom;
         public Simulation(int seed = 7341, bool multiplayer = false)
         {
-            WorldMap.SetStage(1);
-            random = new System.Random(seed);
             State = new WorldState { seed = seed, phase = RunPhase.Lobby, multiplayer = multiplayer };
-            State.playerSpawnPosition=WorldMap.RandomClearLocation(random,5,Vector3.zero,30);
-            WorldMap.PopulateChests(State);PopulateShrines();PopulateEncounters();
+            PrepareRealm();
         }
+        // Streams are restarted per realm. Combat rolls, spawn retries, upgrades and
+        // decorative placement cannot consume the next chest or change the next map.
+        void PrepareRealm()
+        {
+            WorldMap.SetStage(State.stage);
+            int root = unchecked(State.seed * 1000003 + State.stage * 9176);
+            System.Random Stream(int salt) => new System.Random(unchecked(root ^ salt));
+            routeRandom = Stream(0x51371);
+            encounterRandom = Stream(0x173AF);
+            spawnRandom = Stream(0x53129);
+            lootRandom = Stream(0x3461B);
+            upgradeRandom = Stream(0x76293);
+            random = Stream(0x194B7);
+            State.playerSpawnPosition = RealmRoutes.Find(routeRandom,5,Vector3.zero,30);
+            WorldMap.PopulateChests(State);
+            PopulateShrines();
+            PopulateEncounters();
+        }
+
+        void EndDefeatedRun()
+        {
+            State.phase = RunPhase.Defeat;
+            State.portal.active = State.postBossActive = State.waveActive = false;
+            State.itemFields.Clear();
+            State.projectiles.Clear();
+            State.rewards.Clear();
+            State.loot.Clear();
+            State.hazards.Clear();
+            State.noticeTime = 0;
+            for (int i = 0; i < State.players.Count; i++)
+            {
+                var previous = State.players[i];
+                // Preserve identity, final pose and score only. No lost run's
+                // passive, item timers or pending choices may reappear on a peer.
+                var player = new PlayerState
+                {
+                    id = previous.id, name = previous.name, hero = previous.hero, relic = previous.relic,
+                    kills = previous.kills, position = previous.position, yaw = previous.yaw,
+                    maxHp = previous.hero == Hero.Echo ? 115 : previous.hero == Hero.Lumen ? 110 : 100,
+                    hp = 0, eliminated = true
+                };
+                GiveStarterWeapon(player);
+                State.players[i] = player;
+            }
+        }
+
         public PlayerState AddPlayer(int id, string name, Hero hero, Relic relic = Relic.StormCompass)
         {
             if (State.players.Count >= GameData.MaxPlayers || id<0 || id>=GameData.MaxPlayers || State.Player(id) != null) return null;
@@ -89,7 +132,8 @@ namespace Era
             State.effects.RemoveAll(e => (e.life -= dt) <= 0);
             State.hits.RemoveAll(e => (e.life -= dt) <= 0);
             TickEliteShrines();TickWaves(dt);
-            if (State.players.TrueForAll(p => p.downed || p.eliminated)) State.phase = RunPhase.Defeat;
+            if (State.phase == RunPhase.Playing && State.players.TrueForAll(p => p.downed || p.eliminated))
+                EndDefeatedRun();
         }
         void TickPlayer(PlayerState p, InputFrame input, float dt)
         {
@@ -255,21 +299,21 @@ namespace Era
             // Resolve against terrain and walls first, then check every living player.
             for(int attempt=0;attempt<48;attempt++)
             {
-                float angle=(float)random.NextDouble()*Mathf.PI*2;
-                float radius=Mathf.Lerp(CampaignData.SpawnMinDistance,CampaignData.SpawnMaxDistance,(float)random.NextDouble());
+                float angle=(float)spawnRandom.NextDouble()*Mathf.PI*2;
+                float radius=Mathf.Lerp(CampaignData.SpawnMinDistance,CampaignData.SpawnMaxDistance,(float)spawnRandom.NextDouble());
                 var candidate=WorldMap.Resolve(origin,new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle))*radius,.7f);candidate.y=WorldMap.Ground(candidate);
                 float nearest=float.MaxValue;foreach(var player in alive){var delta=player.position-candidate;delta.y=0;nearest=Mathf.Min(nearest,delta.magnitude);}
                 if(nearest>best){best=nearest;pos=candidate;}
                 if(nearest>=CampaignData.SpawnMinDistance)break;
             }
             float scaling = (1 + (State.wave - 1) * 0.14f)*CampaignData.EnemyScale(State.stage);
-            float hp = EnemyCatalog.Health(kind) * scaling;
-            float difficulty=State.enemyPartyScale*Mathf.Pow(1.1f,State.postBossGrowthSteps);
-            hp *= difficulty;
-            if(kind==EnemyKind.Warden)hp=CampaignData.BossHealth(State.stage)*difficulty;
+            var tuning=Party;
+            float growth=Mathf.Pow(1.1f,State.postBossGrowthSteps);
+            float hp=(kind==EnemyKind.Warden?CampaignData.BossHealth(State.stage)*tuning.bossHealth:
+                EnemyCatalog.Health(kind)*scaling*tuning.health)*growth;
             var e = new EnemyState { id = State.nextId++, kind = kind, position = pos, hp = hp, maxHp = hp,
                 speed = kind == EnemyKind.Warden ? 1.9f : EnemyCatalog.Speed(kind),
-                damage = (kind == EnemyKind.Warden ? 28 : kind == EnemyKind.Brute || kind==EnemyKind.Ogre || kind==EnemyKind.StoneGolem ? 22 : 10)*(1+.18f*(State.stage-1))*difficulty, spawnGrace=.65f,attackTimer=1,specialTimer = 4,bossStage=kind==EnemyKind.Warden?State.stage:0 };
+                damage = (kind == EnemyKind.Warden ? 28 : kind == EnemyKind.Brute || kind==EnemyKind.Ogre || kind==EnemyKind.StoneGolem ? 22 : 10)*(1+.18f*(State.stage-1))*tuning.damage*growth, spawnGrace=.65f,attackTimer=1,specialTimer = 4,bossStage=kind==EnemyKind.Warden?State.stage:0 };
             if(IsFlying(kind))e.position.y+=1.8f;
             e.position=ActorBodies.Recover(State,e.position,ActorBodies.Enemy(e),e.id,true,5);
             e.position.y=WorldMap.Ground(e.position)+(IsFlying(kind)?1.8f:0);
@@ -314,7 +358,7 @@ namespace Era
             int earnedGold=Mathf.Max(1,Mathf.FloorToInt(gold));if(owner!=null)owner.goldRemainder=gold-earnedGold;
             GrantGold(earnedGold,owner);
         }
-        public void DamagePlayer(PlayerState p, float damage,Vector3? source=null)
+        public void DamagePlayer(PlayerState p, float damage,Vector3? source=null,DamageCause cause=DamageCause.Enemy)
         {
             if (p.downed || p.eliminated || p.invulnerability > 0) return;
             if(random.NextDouble()<GameData.EvasionChance(p.dodge)){AddHit(p.id,p.position+Vector3.up*2.3f,0,false,true,true);if(Has(p,ItemId.DuelistClock)){p.dashCooldown=0;p.qCooldown=Mathf.Max(0,p.qCooldown-2*Stack(p,ItemId.DuelistClock));p.eCooldown=Mathf.Max(0,p.eCooldown-2*Stack(p,ItemId.DuelistClock));}return;}
@@ -325,7 +369,7 @@ namespace Era
             float absorb = Mathf.Min(p.shield, damage); p.shield -= absorb; damage -= absorb;
             if(Has(p,ItemId.TemporalDebt)&&damage>0)
             {float delayed=damage*Mathf.Min(.85f,.5f+.1f*(Stack(p,ItemId.TemporalDebt)-1));if(p.itemValues[I(ItemId.TemporalDebt)]<=0)p.itemTimers[I(ItemId.TemporalDebt)]=3;p.itemValues[I(ItemId.TemporalDebt)]+=delayed;damage-=delayed;}
-            ApplyHealthDamage(p,damage); p.invulnerability = Mathf.Max(p.invulnerability,0.5f);
+            ApplyHealthDamage(p,damage,cause); p.invulnerability = Mathf.Max(p.invulnerability,0.5f);
             OnItemHurt(p,damage+absorb);
             if(p.downed)return;
             var push=source.HasValue?p.position-source.Value:-(Quaternion.Euler(0,p.yaw,0)*Vector3.forward);push.y=0;if(push.sqrMagnitude<.001f)push=Vector3.back;
@@ -358,15 +402,16 @@ namespace Era
             while (State.xp >= State.xpRequired)
             {
                 State.xp -= State.xpRequired; State.level++; State.xpRequired = GameData.ExperienceRequired(State.level);
-                foreach (var p in State.players)
-                {
-                    p.levelUps++;
-                    if(p.hero==Hero.Ember)p.critChance+=.03f;
-                    p.pendingLevels++;
-                    if (!p.downed && !p.eliminated) Heal(p,12/Mathf.Max(.01f,p.healingPower));
-                    if (p.offers.Length == 0) RollOffers(p);
-                }
+                foreach (var p in State.players) GrantPlayerLevel(p);
             }
+        }
+        internal void GrantPlayerLevel(PlayerState p)
+        {
+            p.levelUps++;
+            if(p.hero==Hero.Ember)p.critChance+=.03f;
+            p.pendingLevels++;
+            if (!p.downed && !p.eliminated) Heal(p,12/Mathf.Max(.01f,p.healingPower));
+            if (p.offers.Length == 0) RollOffers(p);
         }
         void RollOffers(PlayerState p)
         {
@@ -382,12 +427,12 @@ namespace Era
             {
                 p.offerKind=RewardKind.Aura;int count=Array.FindAll(p.auraLevels,a=>a>0).Length;
                 for(int i=0;i<p.auraLevels.Length;i++)if(count<GameData.MaxAuras||p.auraLevels[i]>0)choices.Add(i);
-                for(int i=choices.Count-1;i>0;i--){int j=random.Next(i+1);int value=choices[i];choices[i]=choices[j];choices[j]=value;}
+                for(int i=choices.Count-1;i>0;i--){int j=upgradeRandom.Next(i+1);int value=choices[i];choices[i]=choices[j];choices[j]=value;}
                 p.offers=choices.GetRange(0,Mathf.Min(3,choices.Count)).ToArray();p.offerRarities=new int[p.offers.Length];return;
             }
             p.offerKind=RewardKind.Accessory;
             for (int i = 0; i < GameData.Attributes.Length; i++) if(GameData.CanReceiveAccessory(p,i))choices.Add(i);
-            for (int i = choices.Count - 1; i > 0; i--) { int j = random.Next(i + 1); int v = choices[i]; choices[i] = choices[j]; choices[j] = v; }
+            for (int i = choices.Count - 1; i > 0; i--) { int j = upgradeRandom.Next(i + 1); int v = choices[i]; choices[i] = choices[j]; choices[j] = v; }
             p.offers = choices.GetRange(0, 3).ToArray();
             p.offerRarities=new int[3];for(int i=0;i<3;i++)p.offerRarities[i]=RollRarity(p,0,false);
         }
@@ -412,7 +457,7 @@ namespace Era
         public int RollRarity(PlayerState p,int chestTier,bool mythic=true)
         {
             var odds=ItemCatalog.RarityProbabilities(p?.luck??0,chestTier,1+(p?.auraBonuses[0]??0),mythic);
-            double roll=random.NextDouble();foreach(int rarity in ItemCatalog.RarityOrder)if((roll-=odds[rarity])<0)return rarity;return 3;
+            double roll=(mythic?lootRandom:upgradeRandom).NextDouble();foreach(int rarity in ItemCatalog.RarityOrder)if((roll-=odds[rarity])<0)return rarity;return 3;
         }
         public void ApplyAttribute(PlayerState p,int attribute,int rarity)
         {

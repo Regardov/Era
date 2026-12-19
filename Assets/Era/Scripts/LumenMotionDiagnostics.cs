@@ -17,7 +17,7 @@ namespace Era
             var args=Environment.GetCommandLineArgs();int at=Array.IndexOf(args,"--capture-folder");folder=at>=0?args[at+1]:"Artifacts/Lumen0261";Directory.CreateDirectory(folder);
             phases=names.Select(n=>new Phase{name=n}).ToArray();Application.logMessageReceived+=Log;QualitySettings.vSyncCount=0;Application.targetFrameRate=60;
             App.SelectedHero=Hero.Lumen;App.Solo();App.LocalPlayer.weapons=new[]{(int)WeaponKind.Aura,-1};App.LocalPlayer.lastWeapon=(int)WeaponKind.Aura;
-            App.State.enemies.Clear();App.State.resourceNodes.Clear();App.State.spawnTimer=100000;App.LocalPlayer.invulnerability=10000;App.LocalPlayer.position=WorldMap.OnGround(0,0);
+            App.State.enemies.Clear();App.State.resourceNodes.Clear();App.State.spawnTimer=100000;App.LocalPlayer.invulnerability=10000;App.LocalPlayer.position=ArcherRefinementDiagnostics.FindRunway();
             var env=FindAnyObjectByType<WorldEnvironment>();if(env!=null)env.gameObject.SetActive(false);
             RenderSettings.fog=false;RenderSettings.ambientMode=UnityEngine.Rendering.AmbientMode.Flat;RenderSettings.ambientLight=new Color(.62f,.62f,.63f);
             var key=new GameObject("Lumen motion studio key").AddComponent<Light>();key.type=LightType.Directional;key.intensity=1.1f;key.transform.rotation=Quaternion.Euler(35,-25,0);
@@ -34,7 +34,7 @@ namespace Era
             if(phase<0||Time.realtimeSinceStartup-phaseStarted>3)
             {
                 if(++phase>=names.Length){Finish();return;}phaseStarted=Time.realtimeSinceStartup;shot=0;entered=true;
-                App.LocalPlayer.position=WorldMap.OnGround(0,0);App.LocalPlayer.velocity=Vector3.zero;
+                App.LocalPlayer.position=ArcherRefinementDiagnostics.FindRunway();App.LocalPlayer.velocity=Vector3.zero;
             }
             var p=App.LocalPlayer;var input=App.LocalInput;p.invulnerability=10000;p.pendingLevels=0;App.State.spawnTimer=100000;App.State.enemies.Clear();
             input.x=names[phase]=="Strafe"?1:0;input.z=phase>=1&&phase<=5&&phase!=3?1:0;input.yaw=0;

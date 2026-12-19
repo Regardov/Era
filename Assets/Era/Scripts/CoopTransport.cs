@@ -29,15 +29,50 @@ namespace Era
         int nextPeer=1;
         public int PeerCount { get { lock(gate){int count=0;foreach(var peer in peers.Values)if(!peer.Closed)count++;return count;} } }
         public bool Connected => PeerCount>0;
-        public bool TryDequeue(out TransportEvent evt) => events.TryDequeue(out evt);
+        public bool TryDequeue(out TransportEvent evt)
+        {
+            if (!events.TryDequeue(out evt)) return false;
+            if (evt.kind == "message")
+                lock (gate) if (peers.TryGetValue(evt.peer, out var connection))
+                {
+                    connection.Queued--;
+                    if (connection.pendingWorld == evt) connection.pendingWorld = null;
+                }
+            return true;
+        }
         void Emit(string kind, string text = "", int peer = 0)
         {
-            if (events.Count > 160) { Dispose(); return; }
+            // A slow frame or a backed-up guest must not tear down the whole party.
+            if (kind == "message" || kind == "snapshot")
+            {
+                lock (gate)
+                {
+                    if (!peers.TryGetValue(peer, out var connection) || connection.Closed) return;
+                    // During a scene change the Unity thread can be busy for several seconds.
+                    // Keep the newest full world, preserving ordered control messages.
+                    if (kind == "snapshot" && peer == 0 && connection.pendingWorld != null)
+                    {
+                        connection.pendingWorld.text = text;
+                        return;
+                    }
+                    if (connection.Queued >= 80)
+                    {
+                        connection.Dispose();
+                        events.Enqueue(new TransportEvent("disconnected", "Connection queue timed out.", peer));
+                        return;
+                    }
+                    connection.Queued++;
+                    var evt = new TransportEvent("message", text, peer);
+                    connection.pendingWorld = kind == "snapshot" && peer == 0 ? evt : null;
+                    if (!stopped) events.Enqueue(evt);
+                    return;
+                }
+            }
             if (!stopped) events.Enqueue(new TransportEvent(kind, text, peer));
         }
-        public void Host(int port)
+        public int Host(int port, bool loopbackOnly = false)
         {
-            listener = new TcpListener(IPAddress.Any, port);
+            listener = new TcpListener(loopbackOnly ? IPAddress.Loopback : IPAddress.Any, port);
             try { listener.Start(GameData.MaxPlayers); }
             catch (SocketException) { listener.Stop(); listener = null; throw; }
             new Thread(() =>
@@ -49,7 +84,7 @@ namespace Era
                         var client = listener.AcceptTcpClient();
                         lock (gate)
                         {
-                            if (stopped || PeerCount>=GameData.MaxPlayers-1) { client.Close(); continue; }
+                            if (stopped || events.Count >= 160 || PeerCount>=GameData.MaxPlayers-1) { client.Close(); continue; }
                             Attach(client,nextPeer++);
                         }
                     }
@@ -57,6 +92,7 @@ namespace Era
                     { if (!stopped) Emit("error", "Could not accept the connection."); break; }
                 }
             }) { IsBackground = true, Name = "ERA accept" }.Start();
+            return ((IPEndPoint)listener.LocalEndpoint).Port;
         }
         public void Join(string address, int port)
         {
@@ -129,6 +165,8 @@ namespace Era
             readonly AutoResetEvent wake = new AutoResetEvent(false);
             byte[] latestSnapshot;
             int closed;
+            public TransportEvent pendingWorld;
+            public int Queued; // Guarded by the parent transport's gate.
             public bool Closed => Volatile.Read(ref closed) != 0;
             public Connection(TcpClient client, Action<string, string> emit)
             { this.client = client; this.emit = emit; stream = client.GetStream(); }
@@ -158,9 +196,12 @@ namespace Era
                     {
                         ReadExact(header);
                         int size = IPAddress.NetworkToHostOrder(BitConverter.ToInt32(header, 0));
+                        // Protocol 19 reserves the top bit for replaceable server snapshots.
+                        bool snapshot = size < 0;
+                        size &= int.MaxValue;
                         if (size < 1 || size > MaxFrame) throw new IOException("Invalid frame");
                         var bytes = new byte[size]; ReadExact(bytes);
-                        emit("message", Encoding.UTF8.GetString(bytes));
+                        emit(snapshot ? "snapshot" : "message", Encoding.UTF8.GetString(bytes));
                     }
                 }
                 catch (Exception e) when (e is IOException || e is SocketException || e is ObjectDisposedException) { Fail(); }
@@ -177,9 +218,10 @@ namespace Era
                 {
                     while (!Closed)
                     {
-                        if (!outgoing.TryDequeue(out var bytes)) bytes = Interlocked.Exchange(ref latestSnapshot, null);
+                        bool snapshot = !outgoing.TryDequeue(out var bytes);
+                        if (snapshot) bytes = Interlocked.Exchange(ref latestSnapshot, null);
                         if (bytes == null) { wake.WaitOne(250); continue; }
-                        var header = BitConverter.GetBytes(IPAddress.HostToNetworkOrder(bytes.Length));
+                        var header = BitConverter.GetBytes(IPAddress.HostToNetworkOrder(snapshot ? bytes.Length | int.MinValue : bytes.Length));
                         stream.Write(header, 0, 4); stream.Write(bytes, 0, bytes.Length);
                     }
                 }
@@ -198,5 +240,6 @@ namespace Era
         public Relic relic;
         public bool ready;
         public int playerId = -1;
+        public int stageSerial, completedLevel, upgradeStage;
     }
 }

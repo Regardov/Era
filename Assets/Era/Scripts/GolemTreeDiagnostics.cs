@@ -47,7 +47,14 @@ namespace Era
         {
             if(App?.LocalPlayer==null)return;App.State.spawnTimer=100000;App.LocalPlayer.pendingLevels=0;
             if(Time.realtimeSinceStartup-started>45){Finish();return;}
-            if(phase==0){App.LocalInput.x=direction.x;App.LocalInput.z=direction.z;App.LocalInput.yaw=Mathf.Atan2(direction.x,direction.z)*Mathf.Rad2Deg;}
+            if(phase==0)
+            {
+                // Keep aiming at the sampled root. A constant heading can slide along
+                // the bevel for several metres and measure travel parallel to the hull.
+                var toward=Vector3.ProjectOnPlane(target-App.LocalPlayer.position,Vector3.up).normalized;
+                App.LocalInput.x=toward.x;App.LocalInput.z=toward.z;
+                App.LocalInput.yaw=Mathf.Atan2(toward.x,toward.z)*Mathf.Rad2Deg;
+            }
             else{App.LocalInput.x=App.LocalInput.z=0;App.LocalInput.yaw=0;App.LocalPlayer.hitSlide=0;App.LocalPlayer.knockback=Vector3.zero;}
         }
         void LateUpdate()
@@ -56,7 +63,7 @@ namespace Era
             if(phase==0)
             {
                 if(age<1)return;var p=App.LocalPlayer.position;
-                report.roots.Add(new RootSample{target=target,stopped=p,outside=!WorldTreeLayout.ContainsTrunk(p,.399f),blocked=Vector3.Dot(p-target,direction)<-.05f&&Vector3.Distance(p,start)<2.2f});
+                report.roots.Add(new RootSample{target=target,stopped=p,outside=!WorldTreeLayout.ContainsTrunk(p,.399f),blocked=WorldTreeLayout.ContainsTrunk(p,.43f)&&Vector3.Dot(p-target,direction)<-.05f&&Vector3.Distance(p,start)<2.2f});
                 Shot("Root-block-"+report.roots.Count);BeginRoot();return;
             }
             if(golem==null)golem=FindAnyObjectByType<GolemMotion>();if(golem==null)return;

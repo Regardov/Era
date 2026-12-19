@@ -29,7 +29,7 @@ namespace Era.Editor
         [MenuItem("ERA/Run simulation and network checks")]
         public static void Run()
         {
-            assertions = 0;assertions+=AccessoryChecks.Run();assertions+=UpgradeChecks.Run();
+            assertions = 0;assertions+=AccessoryChecks.Run();assertions+=UpgradeChecks.Run();assertions+=CoopSessionChecks.Run(); SeededRuns();
             Readiness();Movement();Jumping();Crouching();Shrines();Combat();Weapons();Progression();AurasAndMilestone();Campaign();LevelPause();Economy();ChestPricesAndAuraProgress();Encounters();Cooperation();Endings();Serialization();Presentation();Localization();Network();WorldMap.SetStage(1);
             TuningAndRandomStarts();assertions+=PassiveAutumnChecks.Run();assertions+=LootBalanceChecks.Run();assertions+=ItemArtChecks.Run();assertions+=BodyCollisionChecks.Run();assertions+=MechanicFeedbackChecks.Run();assertions+=PresentationChecks.Run();assertions+=RoguelikeChecks.Run();assertions+=BalanceChecks.Run();assertions+=DifficultyChecks.Run();assertions+=BlenderCharacterChecks.Run();
             Directory.CreateDirectory("Artifacts");
@@ -54,6 +54,66 @@ namespace Era.Editor
             var input = new InputFrame { jump = true, dash = true, primary = true, secondary = true, choice = 2 };
             input.ConsumeEdges(); Check(!input.jump && !input.dash && !input.primary && !input.secondary && input.choice == -1, "input edges consumed");
         }
+        static void SeededRuns()
+        {
+            foreach (int seed in new[]{0,321,7341,int.MaxValue})
+            {
+                var a = new Simulation(seed);
+                var b = new Simulation(seed);
+                var p = a.AddPlayer(0,"Ember",Hero.Ember);
+                var q = b.AddPlayer(0,"Ember",Hero.Ember);
+                a.Start(); b.Start();
+                for(int stage=1;stage<=CampaignData.StageCount;stage++)
+                {
+                    var x = a.State; var y = b.State;
+                    Check(x.stage == stage && x.playerSpawnPosition == y.playerSpawnPosition &&
+                        x.bossStatuePosition == y.bossStatuePosition && x.eliteShrines[0].position == y.eliteShrines[0].position,
+                        "same route after different fights "+seed+" / "+stage);
+                    Check(RealmRoutes.CanReach(x.playerSpawnPosition,5) && RealmRoutes.CanReach(x.bossStatuePosition,4) &&
+                        x.eliteShrines.TrueForAll(t=>RealmRoutes.CanReach(t.position,2.5f)),
+                        "connected mandatory locations and trials "+seed+" / "+stage);
+                    // Only the first party consumes combat, spawn and upgrade draws.
+                    a.SpawnEnemy(); a.SpawnEnemy();
+                    a.DamagePlayer(p,1); a.GrantExperience(70);
+                    for(int i=0;i<8;i++)
+                        Check(a.RollRarity(p,0)==b.RollRarity(q,0),"loot independent of fight rolls");
+                    p.position=x.chests[0].position; q.position=y.chests[0].position;
+                    x.coins=y.coins=100000;
+                    Check(a.TryOpenChest(p) && b.TryOpenChest(q) && x.chests[0].reward==y.chests[0].reward,
+                        "actual chest item independent of combat");
+                    foreach(var run in new[]{a,b})
+                    {
+                        var state=run.State;
+                        WorldMap.SetStage(state.stage); // the other trial may already have advanced
+                        var player=state.Player(0);
+                        player.position=state.bossStatuePosition;
+                        Check(run.TrySummonBoss(player),"reachable statue summons guardian");
+                        var boss=state.enemies.Find(e=>e.kind==EnemyKind.Warden);
+                        boss.position=Vector3.zero; // test a kill inside a blocked landmark
+                        run.DamageEnemy(boss,player,10000000,false);
+                        if(stage==CampaignData.StageCount)
+                            Check(state.phase==RunPhase.Victory,"final realm wins");
+                        else
+                        {
+                            Check(state.portal.active && RealmRoutes.CanReach(state.portal.position,state.portal.position==state.bossStatuePosition?4:2),"safe portal "+seed+" / "+stage);
+                            player.position=state.portal.position;
+                            Check(run.TryUsePortal(player),"working exit");
+                        }
+                    }
+                }
+            }
+            var runEnd=New();
+            var hero=runEnd.State.Player(0);
+            runEnd.ApplyItem(hero,(int)ItemId.SharpBlade);
+            runEnd.ApplyBlessing(hero,3);
+            runEnd.DamagePlayer(hero,999,cause:DamageCause.BossZone);
+            Step(runEnd,.1f);
+            var result=JsonUtility.FromJson<WorldState>(JsonUtility.ToJson(runEnd.State));
+            Check(result.phase==RunPhase.Defeat && result.defeatCause==DamageCause.BossZone &&
+                result.stage==1 && result.seed==23 && result.Player(0).items[(int)ItemId.SharpBlade]==0 &&
+                result.Player(0).damage==1 && result.Player(0).blessings[3]==0,"replicate final blow and clear run bonuses");
+        }
+
         static void TuningAndRandomStarts()
         {
             var starts=new HashSet<Vector3>();var statues=new HashSet<Vector3>();
@@ -572,7 +632,7 @@ namespace Era.Editor
         static void Network()
         {
             using var host = new CoopTransport(); using var client = new CoopTransport();using var second=new CoopTransport();
-            host.Host(17777); client.Join("127.0.0.1", 17777);second.Join("127.0.0.1",17777);
+            int port = host.Host(0, true); client.Join("127.0.0.1", port);second.Join("127.0.0.1",port);
             Check(Wait(() => host.PeerCount==2 && client.Connected&&second.Connected), "three-player loopback connections");
             string payload = new string('Ж', 50000); bool delivered = false;
             client.Send(payload);

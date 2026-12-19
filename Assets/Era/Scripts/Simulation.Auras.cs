@@ -12,6 +12,11 @@ namespace Era
             return slot<0?0:Mathf.Max(3,(12+(p.weaponLevels[slot]-1)*1.5f+p.weaponRange-15)*p.areaSize*growth+(p.auraSurge>0?6:0))/1.3f;
         }
 
+        public const int GroveAuraCounter = 5;
+        public static bool GroveOpening(WorldState world,EnemyState enemy) =>
+            enemy.kind==EnemyKind.Warden && enemy.bossStage==1 && enemy.recovery>0 &&
+            !world.hazards.Exists(h=>h.style==1 && !h.triggered);
+
         void TickAuraDamage(PlayerState p,float dt)
         {
             if(p.hero!=Hero.Lumen||AuraRadius(p)<=0||WeaponsSuppressed(p))return;
@@ -21,7 +26,13 @@ namespace Era
             {
                 p.auraDamageTimer-=.25f;float radius=AuraRadius(p);
                 foreach(var enemy in new System.Collections.Generic.List<EnemyState>(State.enemies))
-                    if(Vector3.Distance(p.position,enemy.position)<=radius)DamageEnemy(enemy,p,2.5f*DamageMultiplier(p));
+                {
+                    if(Vector3.Distance(p.position,enemy.position)>radius)continue;
+                    // In solo, reward keeping the Warden just inside the aura after a dodge.
+                    // This does not stack on top of the party buffs in multiplayer.
+                    int counter=!State.multiplayer && GroveOpening(State,enemy)?GroveAuraCounter:1;
+                    DamageEnemy(enemy,p,2.5f*DamageMultiplier(p)*counter);
+                }
                 foreach(var node in State.resourceNodes)if(!node.broken&&Vector3.Distance(p.position,node.position)<=radius)DamageResource(node,2.5f*DamageMultiplier(p),p);
             }
         }

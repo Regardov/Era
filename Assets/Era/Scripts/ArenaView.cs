@@ -140,7 +140,7 @@ namespace Era
                 if(e.eliteShrine>=0&&actor.root.transform.Find("Elite guardian halo")==null){actor.root.transform.localScale*=1.2f;v.Ring("Elite guardian halo",actor.root.transform,.9f,new Color(1,.25f,.12f),.065f).transform.localPosition=Vector3.up*.06f;}
                 if(direction.sqrMagnitude>0.0004f)actor.root.transform.rotation=Quaternion.Slerp(actor.root.transform.rotation,Quaternion.LookRotation(direction),blend);
                 actor.root.transform.position=Vector3.Lerp(actor.root.transform.position,e.position,blend);
-                if(e.kind>=EnemyKind.Skeleton||e.kind==EnemyKind.Brute)actor.root.transform.rotation=Quaternion.Slerp(actor.root.transform.rotation,Quaternion.Euler(0,e.facing,0),blend);
+                if(e.kind>=EnemyKind.Skeleton||e.kind==EnemyKind.Brute||e.kind==EnemyKind.Warden&&e.spawnGrace<=0)actor.root.transform.rotation=Quaternion.Slerp(actor.root.transform.rotation,Quaternion.Euler(0,e.facing,0),blend);
                 if(e.kind==EnemyKind.Slime&&e.summonGeneration>0)actor.root.transform.localScale=Vector3.one*.6f;
                 if(e.hitSerial!=actor.hitSerial){if(!EnemyCatalog.EffectImmune(e.kind))actor.creature.Hit(app.LocalPlayer!=null?(e.position-app.LocalPlayer.position).normalized:-actor.root.transform.forward);actor.hitFlash=.13f;}actor.hp=e.hp;actor.hitSerial=e.hitSerial;
                 bool flashed=actor.hitFlash>0;if(!app.WorldPaused)actor.hitFlash=Mathf.Max(0,actor.hitFlash-Time.unscaledDeltaTime);
@@ -310,11 +310,14 @@ namespace Era
                 seen.Add(h.id);if(!hazardRings.TryGetValue(h.id,out var ring))
                 {
                     ring=v.Ring("Boss attack / "+h.style,dynamicRoot,h.radius,CampaignData.Color(h.style),.07f);ring.transform.position=h.position+Vector3.up*.09f;
-                    var line=ring.GetComponent<LineRenderer>();for(int i=0;i<line.positionCount;i++){var p=line.GetPosition(i);p.y=WorldMap.Height(p.x+h.position.x,p.z+h.position.z)-h.position.y;line.SetPosition(i,p);}
+                    var line=ring.GetComponent<LineRenderer>();
+                    line.sharedMaterial=PresentationFx.SharedMaterial;
+                    for(int i=0;i<line.positionCount;i++){var p=line.GetPosition(i);p.y=WorldMap.Height(p.x+h.position.x,p.z+h.position.z)-h.position.y;line.SetPosition(i,p);}
                     ring.AddComponent<HazardPresentation>();hazardRings[h.id]=ring;
                 }
-                ring.GetComponent<HazardPresentation>().Present(h);var lr=ring.GetComponent<LineRenderer>();lr.widthMultiplier=h.triggered?.20f:.06f+(.5f+.5f*Mathf.Sin(state.elapsed*12))*.025f;
-                lr.enabled=!h.triggered;Color color=new Color(.95f,.28f,.12f,.62f);lr.startColor=lr.endColor=color;
+                ring.GetComponent<HazardPresentation>().Present(h);var lr=ring.GetComponent<LineRenderer>();lr.widthMultiplier=h.triggered?.20f:.10f+(.5f+.5f*Mathf.Sin(state.elapsed*12))*.025f;
+                // Persistent pools must remain legible for their entire damaging life.
+                Color color=h.triggered?new Color(1,.52f,.14f,.9f):new Color(1,.16f,.08f,.96f);lr.startColor=lr.endColor=color;
             }RemoveAbsent(hazardRings);
         }
         void SyncEffects(WorldState state)
