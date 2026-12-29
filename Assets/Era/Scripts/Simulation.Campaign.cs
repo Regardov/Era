@@ -38,7 +38,7 @@ namespace Era
             player.position=PartySpawn(player.id);player.velocity=Vector3.zero;player.verticalSpeed=0;
             player.downed=player.eliminated=false;player.grounded=true;player.crouching=false;player.bleedout=25;player.reviveProgress=0;player.chargingShrine=-1;
             player.hp=player.maxHp;player.invulnerability=3;player.auraDamageTimer=0;
-            player.knockback=Vector3.zero;player.hitSlide=0;
+            player.knockback=Vector3.zero;player.hitSlide=player.slideTime=player.dashTime=0;
             player.bursts.Clear();player.stillTime=0;player.itemCounters[I(ItemId.PhoenixAsh)]=0;
             if(Has(player,ItemId.SevenfoldOath))Field(player,ItemId.EndlessRefrain,player.position,2,25,150*Stack(player,ItemId.SevenfoldOath)*player.itemCounters[I(ItemId.SevenfoldOath)],visual:FeedbackStyle.Holy);
         }

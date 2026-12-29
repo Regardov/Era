@@ -6,9 +6,46 @@ namespace Era
     [DefaultExecutionOrder(90)]
     public sealed class EnvironmentDiagnostics:MonoBehaviour
     {
-        [Serializable]sealed class Report{public bool ok,transparentWater,depth,foliage,transparentFoliage,map,realmChange,cottages,leafPiles,threeAuras;public int streams,renderers,buildings;}
+        [Serializable]sealed class Report{public bool ok,transparentWater,depth,foliage,transparentFoliage,map,realmChange,cottages,architecture,leafPiles,threeAuras;public int streams,renderers,buildings;}
         readonly Report report=new Report();GameApp App=>GameApp.Instance;
         string folder;float started;int phase;Vector3 focus,offset;WorldProp tree;
+        int architectureShot;
+        float nextArchitecture;
+        static bool CheckSettlement(WorldEnvironment environment)
+        {
+            var root=environment.transform.Find(SettlementArt.RootName);
+            if(root==null || root.childCount!=WorldMap.Buildings.Count+WorldMap.Landmarks.Length+12)return false;
+            foreach(string name in SettlementArt.Names)
+            {
+                var part=root.Find(name);
+                if(part==null)return false;
+                var mesh=part.GetComponent<MeshFilter>()?.sharedMesh;
+                var material=part.GetComponent<MeshRenderer>()?.sharedMaterial;
+                if(mesh==null || mesh.vertexCount<500 || mesh.colors.Length!=mesh.vertexCount ||
+                    material==null || !material.shader.isSupported)return false;
+            }
+            return true;
+        }
+
+        void PhotographArchitecture(int variant)
+        {
+            var root=FindAnyObjectByType<WorldEnvironment>().transform.Find(SettlementArt.RootName);
+            if(root==null)return;
+            var target=root.Find(SettlementArt.Names[variant]);
+            if(target==null)return;
+            if(variant==4)target=root.GetChild(WorldMap.Buildings.Count+2);
+            focus=target.position+Vector3.up*target.localScale.y*(variant<3?1.43f:1f);
+            offset=target.rotation*(variant==3?new Vector3(3.2f,5.2f,-5.7f):new Vector3(4.1f,2.3f,-8.6f))*target.localScale.x;
+            if(variant==4)offset=new Vector3(4,4,-7);
+            if(variant==0)
+            {
+                App.State.resourceNodes.Clear();
+                var beside=target.TransformPoint(new Vector3(-2.85f,0,-3.18f));
+                App.LocalPlayer.position=WorldMap.OnGround(beside.x,beside.z);
+            }
+            App.GetComponent<GameHud>().RequestCapture(Path.Combine(folder,"architecture-0"+variant+"-v034.png"));
+        }
+
         void Start()
         {
             var args=Environment.GetCommandLineArgs();int at=Array.IndexOf(args,"--capture-folder");folder=at>=0?args[at+1]:Path.GetFullPath(Path.Combine(Application.dataPath,"..","Artifacts"));Directory.CreateDirectory(folder);
@@ -23,7 +60,7 @@ namespace Era
             float age=Time.realtimeSinceStartup-started;
             if(phase==0&&age>2)
             {
-                var environment=FindAnyObjectByType<WorldEnvironment>();report.transparentWater=true;report.foliage=true;report.transparentFoliage=true;report.renderers=environment.GetComponentsInChildren<Renderer>().Length;
+                var environment=FindAnyObjectByType<WorldEnvironment>();report.transparentWater=true;report.foliage=true;report.transparentFoliage=true;report.renderers=environment.GetComponentsInChildren<Renderer>().Length;report.architecture=CheckSettlement(environment);
                 foreach(var renderer in environment.GetComponentsInChildren<MeshRenderer>())
                 {
                     var material=renderer.sharedMaterial;
@@ -48,7 +85,7 @@ namespace Era
             else if(phase==5&&age>10)
             {
                 tree=WorldMap.Props.Find(p=>p.kind==0&&p.size>1.3f&&p.size<1.8f&&Mathf.Abs(p.position.x)<160&&Mathf.Abs(p.position.z)<160);focus=tree.position+Vector3.up*4.5f*tree.size;offset=new Vector3(9,2,-13)*tree.size;
-                App.LocalPlayer.position=WorldMap.OnGround(tree.position.x-4,tree.position.z-3);report.realmChange=FindAnyObjectByType<WorldEnvironment>().stage==3;Shot("conifer-trees");phase++;
+                App.LocalPlayer.position=WorldMap.OnGround(tree.position.x-4,tree.position.z-3);report.realmChange=FindAnyObjectByType<WorldEnvironment>().stage==3;report.architecture&=CheckSettlement(FindAnyObjectByType<WorldEnvironment>());Shot("conifer-trees");phase++;
             }
             else if(phase==6&&age>11.5f){App.Inventory=true;Shot("square-map-realm3");phase++;}
             else if(phase==7&&age>13)
@@ -67,17 +104,22 @@ namespace Era
                 report.leafPiles=mesh!=null&&mesh.vertexCount>600&&mesh.colors.Length==mesh.vertexCount&&pile.GetComponentInChildren<Renderer>().sharedMaterial.shader.isSupported;
                 focus=App.State.resourceNodes[0].position+Vector3.up*.22f;offset=new Vector3(1.8f,1.7f,-2.6f);Shot("autumn-leaf-pile");phase++;
             }
-            else if(phase==10&&age>20)
+            else if(phase==10&&age>19&&age>nextArchitecture&&architectureShot<5)
+            {
+                PhotographArchitecture(architectureShot++);
+                nextArchitecture=age+.5f;
+            }
+            else if(phase==10&&age>23&&age>nextArchitecture&&architectureShot==5)
             {
                 App.SelectedHero=Hero.Lumen;App.Solo();App.State.spawnTimer=100000;App.LocalPlayer.invulnerability=10000;
                 App.Simulation.GrantExperience(GameData.ExperienceRequired(1));App.Simulation.ChooseItem(App.LocalPlayer,0);
                 report.threeAuras=App.LocalPlayer.offerKind==RewardKind.Aura&&App.LocalPlayer.offers.Length==3;
                 focus=App.LocalPlayer.position+Vector3.up;offset=new Vector3(10,8,-13);phase++;
             }
-            else if(phase==11&&age>22){Shot("three-aura-choices");phase++;}
-            else if(phase==12&&age>23.5f)
+            else if(phase==11&&age>25){Shot("three-aura-choices");phase++;}
+            else if(phase==12&&age>26.5f)
             {
-                report.ok=report.transparentWater&&report.streams==32&&report.depth&&report.foliage&&report.transparentFoliage&&report.map&&report.realmChange&&report.renderers<800&&report.cottages&&report.leafPiles&&report.threeAuras;
+                report.ok=report.transparentWater&&report.streams==32&&report.depth&&report.foliage&&report.transparentFoliage&&report.map&&report.realmChange&&report.renderers<800&&report.architecture&&report.cottages&&report.leafPiles&&report.threeAuras;
                 File.WriteAllText(Path.Combine(folder,"smoke-environment.json"),JsonUtility.ToJson(report,true));Debug.Log("ERA_ENVIRONMENT "+JsonUtility.ToJson(report));enabled=false;Application.Quit(report.ok?0:2);
             }
             if(age>48)Application.Quit(3);

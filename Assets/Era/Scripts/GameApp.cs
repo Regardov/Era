@@ -99,6 +99,8 @@ namespace Era
         void Start()
         {
             var args=Environment.GetCommandLineArgs();
+            if(Automated&&Array.IndexOf(args,"--smoke-bestiary")>=0){gameObject.AddComponent<BestiaryDiagnostics>();return;}
+            if(Automated&&Array.IndexOf(args,"--smoke-tailoring")>=0){gameObject.AddComponent<OutfitDiagnostics>();return;}
             if(Automated&&Array.IndexOf(args,"--smoke-grove")>=0){gameObject.AddComponent<GroveDiagnostics>();return;}
             if(Automated&&Array.IndexOf(args,"--smoke-update29")>=0){gameObject.AddComponent<Update29Diagnostics>();return;}
             if(Automated&&Array.IndexOf(args,"--smoke-creature-library")>=0){gameObject.AddComponent<CreatureLibraryDiagnostics>();return;}

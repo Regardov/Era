@@ -312,7 +312,7 @@ namespace Era
             Ability("Q",GameData.QIcon(p.hero),GameData.Q(p.hero),p.qCooldown,p.hero==Hero.Echo?10:8,690);
             Ability("E",GameData.EIcon(p.hero),GameData.E(p.hero),p.eCooldown,p.hero==Hero.Echo?16:18,747);
             Ability("R",GameData.RelicIcon(p.relic),GameData.RelicName(p.relic),p.relicCooldown,GameData.RelicDuration(p.relic),804);
-            Ability("SHIFT","dash",I18n.T("Dash"),p.dashCooldown,3,861);
+            Ability("SHIFT","dash",p.grounded && (p.slideTime>0 || p.velocity.sqrMagnitude>.01f) ? I18n.P("Slide","Подкат") : I18n.T("Dash"),p.dashCooldown,3,861);
             Text(I18n.P("CTRL · Crouch   TAB · Map / Stats   ESC · Menu","CTRL · Присед   TAB · Карта / Статистика   ESC · Меню"),1030,862,540,22,12,Ink,false,TextAnchor.UpperRight);
             if(p.downed||p.eliminated)
             {Box(470,320,660,130,Panel,24);Text(p.eliminated?"Keep a little hope.":"You need a helping hand.",500,345,600,42,30,Ink,true,TextAnchor.UpperCenter);Text(p.eliminated?I18n.T("Your companion can still close the rift."):I18n.P("Ask your companion to hold F nearby. ","Напарник должен удерживать F рядом. ")+Mathf.CeilToInt(p.bleedout)+I18n.P(" s left."," с осталось."),500,403,600,40,18,Muted,false,TextAnchor.UpperCenter);}

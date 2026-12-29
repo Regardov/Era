@@ -212,13 +212,15 @@ namespace Era
             forwardAcceleration=PresentationMotion.Damp(forwardAcceleration,Mathf.Clamp(acceleration.z,-18,18),10,dt);
             previousVelocity=p.velocity;previousYaw=yaw;previousPosition=root.position;
             float speed=Vector3.ProjectOnPlane(p.velocity,Vector3.up).magnitude;
-            float run=Mathf.Clamp01(speed/7.8f),weight=locomotion&&p.grounded&&!p.crouching?1:0;
+            float run=Mathf.Clamp01(speed/7.8f),weight=locomotion&&p.grounded&&p.slideTime<=0&&actor.CrouchBlend<.02f?1:0;
             float equipmentWeight=locomotion||actor.IsAirborne?1:0;
             float phase=actor.animator.GetCurrentAnimatorStateInfo(0).normalizedTime*2*Mathf.PI;
             float wave=Mathf.Sin(phase),step=Mathf.Sin(phase*2-.3f);
             float overridden=Mathf.Max(aimWeight,actor.BodyActionWeight);
             var lean=body.Step(new Vector3(Mathf.Clamp(forwardAcceleration*.17f,-3,3),0,-Mathf.Clamp(turnRate*.022f,-turnLeanLimit,turnLeanLimit))*run*weight,3.5f,dt,turnLeanLimit+3)*bodyIntensity;
 
+            // Capture the aiming goals only after the body has changed stance.
+            if(locomotion||actor.IsAirborne)actor.Traversal?.Apply(p,actor.CrouchBlend,dt,overridden);
             var leftFoot=actor.leftFoot.position;var rightFoot=actor.rightFoot.position;
             var leftFootRotation=actor.leftFoot.rotation;var rightFootRotation=actor.rightFoot.rotation;
             var leftPosition=leftHand.position;var rightPosition=rightHand.position;
@@ -328,7 +330,8 @@ namespace Era
             {
                 float offset=(i-1)*.8f;
                 float flutter=(.18f+run*1.1f)*Mathf.Sin(phase*1.1f+offset)*equipmentWeight*clothIntensity;
-                Rotate(cape[2*i],new Vector3(fabric.x+flutter,fabric.y*.4f,fabric.z*.55f));
+                float lift=Mathf.Lerp(actor.CrouchBlend*6,48,GameData.SlideWeight(p.slideTime));
+                Rotate(cape[2*i],new Vector3(fabric.x+flutter+lift,fabric.y*.4f,fabric.z*.55f));
                 Rotate(cape[2*i+1],new Vector3(tipFabric.x+flutter*1.6f,tipFabric.y,tipFabric.z*(.8f+offset*.06f)));
             }
             var rigid=quiverSpring.Step(new Vector3(Mathf.Clamp(forwardAcceleration*.06f,-1,1)+air*.15f,-turnRate*.005f,turnRate*.003f)*equipmentWeight,5.5f,dt,quiverLimit);

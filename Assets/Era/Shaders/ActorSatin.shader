@@ -21,7 +21,7 @@ Shader "Era/Actor Satin"
             }
             o.Albedo=c*_Color.rgb;o.Metallic=0;o.Smoothness=.23;
             float rim=pow(1-saturate(dot(normalize(i.viewDir),float3(0,0,1))),3);
-            o.Emission=_Accent.rgb*rim*.13;o.Occlusion=.96;o.Alpha=1;
+            o.Emission=_Accent.rgb*rim*.105+o.Albedo*.085;o.Occlusion=.96;o.Alpha=1;
         }
         ENDCG
     }

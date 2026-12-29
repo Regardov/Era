@@ -43,7 +43,7 @@ namespace Era
         public float jumpBuffer, coyoteTime, castTime;
         public int jumpSerial, landSerial, castSerial, castKind;
         public float hp = 100, maxHp = 100, shield;
-        public float attackTimer, qCooldown, eCooldown, relicCooldown, dashCooldown, dashTime, invulnerability, boost;
+        public float attackTimer, qCooldown, eCooldown, relicCooldown, dashCooldown, dashTime, slideTime, invulnerability, boost;
         public Vector3 dashDirection;
         public bool downed, eliminated;
         public float bleedout = 25, reviveProgress;
@@ -300,7 +300,14 @@ namespace Era
     public static class GameData
     {
         public const int Port = 7777;
-        public const int Protocol = 19;
+        public const int Protocol = 20;
+        // The burst ends halfway through the slide. Recover into the current gait.
+        public const float SlideDuration = .38f;
+        public static float SlideWeight(float remaining)
+        {
+            float age=SlideDuration-remaining;
+            return Mathf.SmoothStep(0,1,age/.09f)*Mathf.SmoothStep(0,1,remaining/.18f);
+        }
         public const int MaxPlayers = 3;
         public const float ArenaRadius = 300;
         public const int ChestCount=30,ResourceNodeCount=72;

@@ -68,6 +68,8 @@ namespace Era
         public int ArrowEventCount { get; private set; }
         public int CastEventCount { get; private set; }
         public ArcherMotionRig Motion=>motion;
+        internal HeroTraversalPose Traversal {get;private set;}
+        internal float CrouchBlend=>crouchBlend;
         public bool IsLocomotion=>fullState=="Locomotion";
         public bool IsAiming=>layerWeight>.05f;
         public bool IsAirborne=>fullState=="Archer_JumpStart"||fullState=="Archer_Airborne"||fullState=="Archer_Fall";
@@ -86,6 +88,7 @@ namespace Era
             for (int i = 0; i < bindTransforms.Length; i++) { bindPositions[i] = bindTransforms[i].localPosition; bindRotations[i] = bindTransforms[i].localRotation; bindScales[i] = bindTransforms[i].localScale; }
             if (animator != null) { animator.applyRootMotion = false; animator.cullingMode = AnimatorCullingMode.AlwaysAnimate; animator.updateMode = AnimatorUpdateMode.UnscaledTime; }
             motion=GetComponent<ArcherMotionRig>()??gameObject.AddComponent<ArcherMotionRig>();
+            Traversal=new HeroTraversalPose(GetComponentInParent<HeroMotion>());
             bound = true;
         }
         public Transform Bone(string name)
@@ -147,7 +150,7 @@ namespace Era
             if (dead) { dead = false; vanished = false; SetModelVisible(true); PlayFull("Archer_TeleportIn", true); }
             if (lastHp >= 0 && p.hp < lastHp && fullState != "Archer_Dash" && fullState != "Archer_DodgeRoll") BeginBodyAction("Archer_Hit");
             lastHp = p.hp;
-            if (p.dashTime > 0 && previousDash <= 0) { ClearUpper(false); PlayFull("Archer_Dash", true); }
+            if (p.dashTime > 0 && previousDash <= 0 && p.slideTime <= 0) { ClearUpper(false); PlayFull("Archer_Dash", true); }
             if(p.dashTime<=0&&previousDash>0&&fullState=="Archer_Dash")ReturnToLocomotion();
             previousDash = p.dashTime;
             if (p.castSerial != castSerial) BeginBodyAction("Archer_Cast");
@@ -314,9 +317,6 @@ namespace Era
         {
             if (sampled || presented == null || dead || GameApp.Instance?.WorldPaused == true || animator == null || !animator.enabled) return;
             motion.Compose(this,presented,aimYaw,layerWeight,IsLocomotion||fullState=="Archer_Land",PresentationMotion.Delta);
-            // Maintain the game's existing crouch input with a floor-constrained
-            // additive IK adjustment; authored clips remain the movement source.
-            if (crouchBlend > .001f && fullState == "Locomotion") ApplyCrouch(crouchBlend);
             if(releasePending)
             {
                 releasePending=false;

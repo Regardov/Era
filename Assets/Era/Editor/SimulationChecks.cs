@@ -30,7 +30,7 @@ namespace Era.Editor
         public static void Run()
         {
             assertions = 0;assertions+=AccessoryChecks.Run();assertions+=UpgradeChecks.Run();assertions+=CoopSessionChecks.Run(); SeededRuns();
-            Readiness();Movement();Jumping();Crouching();Shrines();Combat();Weapons();Progression();AurasAndMilestone();Campaign();LevelPause();Economy();ChestPricesAndAuraProgress();Encounters();Cooperation();Endings();Serialization();Presentation();Localization();Network();WorldMap.SetStage(1);
+            Readiness();Movement();Jumping();Crouching();Traversal();Shrines();Combat();Weapons();Progression();AurasAndMilestone();Campaign();LevelPause();Economy();ChestPricesAndAuraProgress();Encounters();Cooperation();Endings();Serialization();Presentation();Localization();Network();WorldMap.SetStage(1);
             TuningAndRandomStarts();assertions+=PassiveAutumnChecks.Run();assertions+=LootBalanceChecks.Run();assertions+=ItemArtChecks.Run();assertions+=BodyCollisionChecks.Run();assertions+=MechanicFeedbackChecks.Run();assertions+=PresentationChecks.Run();assertions+=RoguelikeChecks.Run();assertions+=BalanceChecks.Run();assertions+=DifficultyChecks.Run();assertions+=BlenderCharacterChecks.Run();
             Directory.CreateDirectory("Artifacts");
             assertions+=ArcherAnimationChecks.RunPrefab(Resources.Load<GameObject>("Characters/Ember"));assertions+=ArcherMotionChecks.RunPrefab(Resources.Load<GameObject>("Characters/Ember")).assertions;
@@ -296,6 +296,64 @@ namespace Era.Editor
             input.jump=true;sim.Step(1f/30,commands);input.jump=false;Check(p.jumpSerial==serial+1,"extra jump cannot be reused before landing");
             Step(sim,1.5f,commands);Check(p.grounded&&p.airJumpsUsed==0,"landing replenishes extra jumps");
             for(int i=0;i<8;i++)sim.ApplyBlessing(p,0);Check(p.extraJumps==3&&p.blessings[0]==3,"extra air jumps cap at three");
+        }
+        static void Traversal()
+        {
+            const float dt=1f/30;
+            var sim=New(true);
+            var p=sim.State.Player(1);
+            var input=new InputFrame{crouch=true};
+            var commands=new Dictionary<int,InputFrame>{{1,input}};
+            float standing=ActorBodies.Player(p).height;
+            sim.Step(dt,commands);
+            float ducked=ActorBodies.Player(p).height;
+            Check(p.crouching&&ducked<standing,"crouching lowers the player capsule");
+            input.z=1;input.dash=true;
+            sim.Step(dt,commands);input.ConsumeEdges();
+            Check(!p.crouching&&p.slideTime==GameData.SlideDuration&&p.dashTime>0,"moving dash leaves crouch and starts a slide");
+            input.z=-1;
+            for(int i=0;i<3;i++)sim.Step(dt,commands);
+            Check(p.grounded&&p.velocity.z>23&&p.dashDirection==Vector3.forward&&Mathf.Abs(Mathf.DeltaAngle(0,p.yaw))<.1f,
+                "changing direction cannot reverse the slide burst");
+            Check(ActorBodies.Player(p).height<ducked&&GameData.SlideWeight(p.slideTime)>.99f,"slide reaches a lower stance than crouch");
+            input.z=0;
+            for(int i=0;i<4;i++)sim.Step(dt,commands);
+            Check(p.dashTime==0&&p.slideTime>0&&p.crouching,"slide recovery blends into held crouch");
+            for(int i=0;i<6;i++)sim.Step(dt,commands);
+            Check(p.slideTime==0&&ActorBodies.Player(p).height==ducked&&p.invulnerability==0,"slide recovery ends without extending invulnerability");
+            input.dash=true;input.z=1;
+            sim.Step(dt,commands);
+            Check(p.dashCooldown>0&&p.slideTime==0&&p.dashTime==0,"slide respects the existing dash cooldown");
+            p.dashCooldown=0;
+            sim.Step(dt,commands);input.ConsumeEdges();
+            input.jump=input.jumpHeld=true;
+            sim.Step(dt,commands);input.ConsumeEdges();
+            Check(!p.grounded&&!p.crouching&&p.slideTime==0&&p.jumpSerial==1,"jump immediately clears the slide");
+            p.dashCooldown=0;input.dash=true;
+            sim.Step(dt,commands);
+            Check(!p.grounded&&p.dashTime>0&&p.slideTime==0,"air dash never enters the slide pose");
+            var host=sim.State.Player(0);
+            commands[0]=new InputFrame{dash=true};
+            sim.Step(dt,commands);
+            Check(host.grounded&&host.dashTime>0&&host.slideTime==0,"stationary dash keeps its original animation");
+
+            foreach(Hero type in Enum.GetValues(typeof(Hero)))
+            {
+                var root=UnityEngine.Object.Instantiate(Resources.Load<GameObject>("Characters/"+type));
+                try
+                {
+                    var actor=root.GetComponent<HeroMotion>();
+                    var foot=actor.archer!=null?actor.archer.leftFoot:actor.lumen!=null?actor.lumen.Bone("Foot.L"):actor.skeletal.Bone("foot.l");
+                    var position=foot.position;
+                    var rotation=foot.rotation;
+                    var pelvis=actor.hips.position;
+                    var pose=new HeroTraversalPose(actor);
+                    pose.Apply(new PlayerState(),.01f,dt);
+                    Check(actor.hips.position.y<pelvis.y&&Vector3.Distance(position,foot.position)<.03f&&Quaternion.Angle(rotation,foot.rotation)<2,
+                        type+" preserves the sampled ankle as the crouch layer fades in");
+                }
+                finally { UnityEngine.Object.DestroyImmediate(root); }
+            }
         }
         static void Shrines()
         {
@@ -637,9 +695,26 @@ namespace Era.Editor
             string payload = new string('Ж', 50000); bool delivered = false;
             client.Send(payload);
             Check(Wait(() => { while (host.TryDequeue(out var e)) if (e.kind == "message") delivered |= e.text == payload; return delivered; }), "UTF8 frame survives TCP fragmentation");
-            delivered = false; host.Send("snapshot", true);
-            Check(Wait(() => { while (client.TryDequeue(out var e)) if (e.kind == "message") delivered |= e.text == "snapshot"; return delivered; }), "server snapshots reach client");
-            bool other=false;Check(Wait(()=>{while(second.TryDequeue(out var e))if(e.kind=="message")other|=e.text=="snapshot";return other;}),"broadcast reaches the second guest too");
+            var sim=New(true);
+            client.Send(JsonUtility.ToJson(new WireMessage{kind="input",stageSerial=sim.State.stageSerial,
+                payload=JsonUtility.ToJson(new InputFrame{z=1,dash=true,crouch=true})}));
+            WireMessage request=null;
+            Check(Wait(() => {while(host.TryDequeue(out var e))if(e.kind=="message")request=JsonUtility.FromJson<WireMessage>(e.text);return request!=null;})
+                &&request.kind=="input"&&request.version==GameData.Protocol&&request.stageSerial==sim.State.stageSerial,"guest traversal command uses current protocol");
+            var input=JsonUtility.FromJson<InputFrame>(request.payload);
+            Check(input.crouch&&input.dash&&input.z==1,"movement and crouch survive the dash input packet");
+            var commands=new Dictionary<int,InputFrame>{{1,input}};
+            sim.Step(1f/30,commands);input.ConsumeEdges();
+            for(int i=0;i<3;i++)sim.Step(1f/30,commands);
+            string snapshot=JsonUtility.ToJson(new WireMessage{kind="world",payload=JsonUtility.ToJson(sim.State)});
+            host.Send(snapshot,true);
+            WireMessage response=null;
+            Check(Wait(() => {while(client.TryDequeue(out var e))if(e.kind=="message")response=JsonUtility.FromJson<WireMessage>(e.text);return response!=null;})
+                &&response.kind=="world"&&response.version==GameData.Protocol,"server snapshots reach client");
+            var remote=JsonUtility.FromJson<WorldState>(response.payload).Player(1);
+            Check(remote.hero==Hero.Echo&&remote.grounded&&!remote.crouching&&remote.dashTime>0&&remote.dashDirection==Vector3.forward&&
+                remote.slideTime>0&&Mathf.Approximately(remote.slideTime,sim.State.Player(1).slideTime),"guest receives authoritative slide pose and direction");
+            bool other=false;Check(Wait(()=>{while(second.TryDequeue(out var e))if(e.kind=="message")other|=e.text==snapshot;return other;}),"broadcast reaches the second guest too");
             int peer=-1;second.Send("identify");Check(Wait(()=>{while(host.TryDequeue(out var e))if(e.kind=="message"&&e.text=="identify")peer=e.peer;return peer>=0;}),"messages preserve the sending guest identity");
             host.SendTo(peer,"private");other=false;Check(Wait(()=>{while(second.TryDequeue(out var e))if(e.kind=="message")other|=e.text=="private";return other;}),"addressed messages reach their guest");
             bool leaked=false;while(client.TryDequeue(out var evt))if(evt.text=="private")leaked=true;Check(!leaked,"private guest messages do not leak to another player");

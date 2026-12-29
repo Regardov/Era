@@ -7,7 +7,7 @@ namespace Era
         public static CreatureMotion Create(VisualFactory v,Transform parent,int stage)
         {
             var prefab=Resources.Load<GameObject>("Bosses/Stage"+stage);
-            if(prefab!=null)return Object.Instantiate(prefab,parent,false).GetComponent<CreatureMotion>();
+            if(prefab!=null)return CreatureWardrobe.Equip(Object.Instantiate(prefab,parent,false).GetComponent<CreatureMotion>(), "Stage"+stage);
             var actor=CreatureMotion.Create(v,parent,EnemyKind.Warden);Decorate(v,actor.gameObject,stage);return actor;
         }
         public static void Decorate(VisualFactory v,GameObject actor,int stage)

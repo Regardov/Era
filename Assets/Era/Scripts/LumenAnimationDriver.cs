@@ -18,6 +18,19 @@ namespace Era
         float lastHp=-1,speed,crouch;
         bool dead,manual,applied,standing;
         Transform[] changed;Vector3[] positions;Quaternion[] rotations;
+        HeroTraversalPose traversal;
+        PlayerState presented;
+        internal float RobeGather
+        {
+            get
+            {
+                if(manual||dead||presented==null)return 0;
+                float tuck=presented.grounded?0:
+                    Mathf.SmoothStep(0,1,(10.8f-presented.verticalSpeed)/3.2f)*
+                    Mathf.SmoothStep(0,1,(presented.verticalSpeed+11)/8);
+                return Mathf.Max(crouch,Mathf.Max(tuck,GameData.SlideWeight(presented.slideTime)));
+            }
+        }
         readonly Dictionary<string,Transform> bones=new Dictionary<string,Transform>();
         public Transform Bone(string name){if(bones.TryGetValue(name,out var found)&&found!=null)return found;foreach(var t in GetComponentsInChildren<Transform>(true))if(t.name==name){bones[name]=t;return t;}return null;}
         void Awake(){Bind();Stand();}
@@ -27,12 +40,13 @@ namespace Era
             if(actorRoot==null)actorRoot=GetComponentInParent<HeroMotion>()?.transform??transform;
             animator.applyRootMotion=false;animator.cullingMode=AnimatorCullingMode.AlwaysAnimate;animator.updateMode=AnimatorUpdateMode.UnscaledTime;
             if(changed!=null)return;
-            changed=new[]{"Pelvis","Thigh.L","Shin.L","Foot.L","Thigh.R","Shin.R","Foot.R"}.Select(Bone).ToArray();
+            traversal=new HeroTraversalPose(GetComponentInParent<HeroMotion>());
+            changed=new[]{"Pelvis","Spine","Head","UpperArm.L","UpperArm.R","Thigh.L","Shin.L","Foot.L","Thigh.R","Shin.R","Foot.R"}.Select(Bone).ToArray();
             positions=new Vector3[changed.Length];rotations=new Quaternion[changed.Length];
         }
         public void Stand()
         {
-            Bind();Restore();manual=false;dead=false;owner=-1;lastHp=-1;speed=crouch=0;
+            Bind();Restore();presented=null;manual=false;dead=false;owner=-1;lastHp=-1;speed=crouch=0;
             if(standing)return;standing=true;
             animator.enabled=true;animator.speed=1;animator.SetFloat("Speed",0);animator.SetFloat("LocomotionRate",1);
             animator.SetBool("IsGrounded",true);animator.SetBool("AuraChannel",false);animator.Play("Locomotion",0,0);
@@ -46,7 +60,7 @@ namespace Era
             bool arriving=owner!=p.id;owner=p.id;
             if(arriving){castSerial=p.castSerial;jumpSerial=p.jumpSerial;landSerial=p.landSerial;lastHp=p.hp;}
             if(dead&&!p.downed){Stand();owner=p.id;castSerial=p.castSerial;jumpSerial=p.jumpSerial;landSerial=p.landSerial;}
-            animator.enabled=true;
+            animator.enabled=true;presented=p;
             float target=Vector3.ProjectOnPlane(p.velocity,Vector3.up).magnitude;
             speed=PresentationMotion.Damp(speed,p.grounded?target:0,12,PresentationMotion.Delta);
             crouch=PresentationMotion.Damp(crouch,p.crouching&&p.grounded?1:0,14,PresentationMotion.Delta);
@@ -64,12 +78,14 @@ namespace Era
             }
             castSerial=p.castSerial;jumpSerial=p.jumpSerial;landSerial=p.landSerial;lastHp=p.hp;
         }
-        void Update(){Restore();}
+        void Update(){if(GameApp.Instance?.WorldPaused!=true)Restore();}
         void LateUpdate()
         {
-            if(manual||dead||crouch<.001f||!animator.GetCurrentAnimatorStateInfo(0).IsName("Locomotion"))return;
+            if(manual||dead||presented==null||GameApp.Instance?.WorldPaused==true)return;
             for(int i=0;i<changed.Length;i++){positions[i]=changed[i].localPosition;rotations[i]=changed[i].localRotation;}
-            applied=true;ApplyCrouch(crouch);
+            applied=true;
+            traversal.Apply(presented,crouch,PresentationMotion.Delta,
+                animator.GetCurrentAnimatorStateInfo(0).IsName("Locomotion")?0:1);
         }
         void Restore(){if(!applied)return;for(int i=0;i<changed.Length;i++){changed[i].localPosition=positions[i];changed[i].localRotation=rotations[i];}applied=false;}
         public void ApplyCrouch(float blend)

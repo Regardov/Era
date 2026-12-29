@@ -3,7 +3,7 @@ namespace Era
 {
     public sealed partial class Simulation
     {
-        Vector3 MovePlayerBody(PlayerState p,Vector3 delta)=>ActorBodies.Move(State,p.position,delta,ActorBodies.Player(p));
+        Vector3 MovePlayerBody(PlayerState p,Vector3 delta)=>ActorBodies.Move(State,p.position,delta,ActorBodies.Player(p),followRoof:p.grounded);
         Vector3 MoveEnemyBody(EnemyState e,Vector3 delta)=>ActorBodies.Move(State,e.position,delta,ActorBodies.Enemy(e),e.id,false);
         void SettleBodies(float dt)
         {

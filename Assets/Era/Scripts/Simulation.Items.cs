@@ -369,7 +369,7 @@ namespace Era
             if(Has(p,ItemId.ImmortalContract)&&p.itemCounters[I(ItemId.ImmortalContract)]<Stack(p,ItemId.ImmortalContract))
             {p.itemCounters[I(ItemId.ImmortalContract)]++;p.maxHp=Mathf.Max(1,p.maxHp*.8f);p.hp=p.maxHp;p.damage+=.4f;p.invulnerability=3;Effect(3,p.position,5);return;}
             State.defeatCause=cause;
-            p.downed=true;p.knockback=Vector3.zero;p.hitSlide=0;p.crouching=false;p.chargingShrine=-1;p.bleedout=25;p.position.y=WorldMap.Ground(p.position);p.grounded=true;p.velocity=Vector3.zero;p.bursts.Clear();
+            p.downed=true;p.knockback=Vector3.zero;p.hitSlide=p.slideTime=p.dashTime=0;p.crouching=false;p.chargingShrine=-1;p.bleedout=25;p.position.y=WorldMap.Ground(p.position);p.grounded=true;p.velocity=Vector3.zero;p.bursts.Clear();
         }
         public void ApplyItem(PlayerState p,int item)
         {

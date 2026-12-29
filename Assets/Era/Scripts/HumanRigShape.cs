@@ -15,7 +15,10 @@ namespace Era
         Transform leftFoot,rightFoot,pelvis;
         Vector3[] targets;
         Quaternion leftSole,rightSole;
-        bool solesBound,positionsReset;
+        bool solesBound,positionsReset,stanceApplied;
+        HeroTraversalPose traversal;
+        Transform[] stanceBones;
+        Quaternion[] stanceRotations;
         public static Vector3 Shape(Vector3 point,bool head=false,bool halo=false)
         {
             float y=head?1.85f+(point.y-1.3f)*.32f:point.y<.6f?point.y*1.8f:point.y<1.3f?1.08f+(point.y-.6f)*1.1f:1.85f+(point.y-1.3f)*.32f;
@@ -38,6 +41,11 @@ namespace Era
         {
             positionsReset=false;
             if(bones==null||GameApp.Instance?.WorldPaused==true||GetComponent<SkeletalActor>()?.PoseFrozen==true)return;
+            if(stanceApplied)
+            {
+                for(int i=0;i<stanceBones.Length;i++)if(stanceBones[i]!=null)stanceBones[i].localRotation=stanceRotations[i];
+                stanceApplied=false;
+            }
             for(int i=0;i<bones.Length;i++)bones[i].localPosition=originalLocalPositions[i];
             positionsReset=true;
         }
@@ -49,8 +57,36 @@ namespace Era
             positionsReset=false;
             ApplyPose();
             var actor=GetComponent<SkeletalActor>();
-            if(plantFeet&&actor?.GroundedPose==true){PlantFeet();ApplyCrouch(actor.CrouchBlend);}
+            if(plantFeet&&actor?.GroundedPose==true)PlantFeet();
+            if(traversal!=null&&actor?.Presented!=null&&!actor.Presented.downed)
+            {
+                for(int i=0;i<stanceBones.Length;i++)if(stanceBones[i]!=null)stanceRotations[i]=stanceBones[i].localRotation;
+                stanceApplied=true;
+                var p=actor.Presented;
+                traversal.Apply(p,actor.CrouchBlend,ActorMotionMath.Delta,p.weaponPoseTime>0?1:0);
+                if(p.hero==Hero.Echo && !p.eliminated)
+                {
+                    // Rest the elbows beside the coat. Fade the correction out for casting and locomotion.
+                    float free=p.chargingShrine>=0?0:1-Mathf.Clamp01(10*Mathf.Max(p.weaponPoseTime,p.castTime,p.dashTime));
+                    float rest=free*(1-Mathf.Clamp01(p.velocity.magnitude/4))*(p.grounded?1:0);
+                    RelaxArm(stanceBones[2],rest);
+                    RelaxArm(stanceBones[3],rest);
+                }
+            }
+            else if(plantFeet&&actor?.GroundedPose==true)ApplyCrouch(actor.CrouchBlend);
         }
+        void RelaxArm(Transform arm,float weight)
+        {
+            if(weight<=0 || arm==null)return;
+            var elbow=arm.name=="upperarm.l"?leftElbow:rightElbow;
+            if(elbow==null)return;
+            float side=Mathf.Sign(transform.InverseTransformPoint(arm.position).x);
+            var target=transform.TransformDirection(new Vector3(side*.29f,-1,-.04f));
+            var rotate=Quaternion.FromToRotation(elbow.position-arm.position,target);
+            arm.rotation=Quaternion.Slerp(Quaternion.identity,rotate,weight*.83f)*arm.rotation;
+        }
+        Transform leftElbow,rightElbow;
+
         public void PlantFeet(float crouch=0)
         {
             if(!plantFeet||bones==null)return;
@@ -64,6 +100,14 @@ namespace Era
         {
             var actor=GetComponent<SkeletalActor>();
             var l=actor?.Bone("foot.l");var r=actor?.Bone("foot.r");
+            var hero=GetComponentInParent<HeroMotion>();
+            if(hero!=null&&hero.skeletal==actor&&actor!=null)
+            {
+                traversal=new HeroTraversalPose(hero);
+                leftElbow=actor.Bone("lowerarm.l");rightElbow=actor.Bone("lowerarm.r");
+                stanceBones=new[]{hero.spine,hero.head,hero.leftArm,hero.rightArm,hero.leftThigh,hero.leftKnee,l,hero.rightThigh,hero.rightKnee,r};
+                stanceRotations=new Quaternion[stanceBones.Length];
+            }
             if(l!=null&&r!=null){leftSole=Quaternion.Inverse(transform.rotation)*l.rotation;rightSole=Quaternion.Inverse(transform.rotation)*r.rotation;solesBound=true;}
         }
         public void ApplyCrouch(float blend)

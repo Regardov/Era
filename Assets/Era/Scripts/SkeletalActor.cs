@@ -20,6 +20,7 @@ namespace Era
         EnemyKind enemyKind;
         public float JumpBlend=>airBlend;
         public float CrouchBlend=>crouch;
+        internal PlayerState Presented { get; private set; }
         public bool GroundedPose=>!dead&&!downed&&!airborne&&(heroPose||locomotion=="Idle");
         public float WindupBlend=>charge;
         public float RecoveryBlend=>attackRecovery;
@@ -67,14 +68,14 @@ namespace Era
         public void Stand()
         {
             Initialize();if(animationPlayer==null||dead)return;
-            animationPlayer.enabled=true;wantsCrouch=false;heroPose=true;airborne=false;downed=false;runPose=0;
+            Presented=null;animationPlayer.enabled=true;wantsCrouch=false;heroPose=true;airborne=false;downed=false;runPose=0;
             Base("Idle",1,.22f);
         }
         public void Hero(PlayerState p)
         {
             Initialize();if(animationPlayer==null||dead)return;
             if(GameApp.Instance?.WorldPaused==true){animationPlayer.enabled=false;return;}
-            animationPlayer.enabled=freezeTime<=0;frozen=false;wantsCrouch=p.crouching;
+            Presented=p;animationPlayer.enabled=freezeTime<=0;frozen=false;wantsCrouch=p.crouching;
             float dt=ActorMotionMath.Delta,speed=new Vector2(p.velocity.x,p.velocity.z).magnitude;
             heroPose=!p.downed;downed=p.downed;airborne=!p.grounded;verticalPose=p.verticalSpeed;
             smoothedSpeed=ActorMotionMath.Damp(smoothedSpeed,speed,12,dt);runPose=Mathf.Clamp01(smoothedSpeed/7.8f);
@@ -94,7 +95,7 @@ namespace Era
             {wantsCrouch=false;ClearUpper();Base("Death_A_Pose",1,.24f);attackSerial=p.weaponCastSerial;castSerial=p.castSerial;jumpSerial=p.jumpSerial;landSerial=p.landSerial;return;}
             if(p.landSerial!=landSerial)landingTime=.32f;
             if(p.jumpSerial!=jumpSerial){animationPlayer.Rewind(Clip("Jump_Start"));takeoffTime=.14f;}
-            if(p.dashTime>0)Base("Dodge_Forward",1.6f,.07f);
+            if(p.dashTime>0&&p.slideTime<=0)Base("Dodge_Forward",1.6f,.07f);
             else if(!p.grounded)Base(p.verticalSpeed>4?"Jump_Start":"Jump_Idle",1,.1f);
             else if(landingTime>.12f)Base("Jump_Land",1.2f,.065f);
             else Base(smoothedSpeed>.22f?(p.crouching||smoothedSpeed<3.3f?"Walking_A":"Running_A"):"Idle",smoothedSpeed>.22f?Mathf.Clamp(smoothedSpeed/(p.crouching?2.8f:smoothedSpeed<3.3f?2.2f:5.2f),.55f,1.65f):1);
@@ -111,7 +112,7 @@ namespace Era
         {
             Initialize();if(animationPlayer==null||dead)return;
             if(!enemyBound||enemyKind!=enemy.kind){profile=ActorMotionProfile.For(enemy.kind);enemyKind=enemy.kind;enemyBound=true;}
-            heroPose=false;downed=false;airborne=false;wantsCrouch=false;bossStage=enemy.bossStage;attackStyle=enemy.attackStyle;
+            Presented=null;heroPose=false;downed=false;airborne=false;wantsCrouch=false;bossStage=enemy.bossStage;attackStyle=enemy.attackStyle;
             frozen=enemy.frozen>0;animationPlayer.enabled=!frozen&&freezeTime<=0&&GameApp.Instance?.WorldPaused!=true;
             if(frozen||GameApp.Instance?.WorldPaused==true)return;
             float dt=ActorMotionMath.Delta,remaining=Mathf.Max(enemy.windup,enemy.meleeWindup);
@@ -176,12 +177,12 @@ namespace Era
                 if(leftArm!=null)leftArm.localRotation*=Quaternion.Euler(-draw*4,0,-draw*5);
                 airBlend=ActorMotionMath.Damp(airBlend,airborne?1:0,14,dt);
                 float rising=ActorMotionMath.Ease(Mathf.InverseLerp(-5,8,verticalPose));
-                float tuck=airBlend*(.35f+rising*.65f),impact=airborne?0:Mathf.Sin((1-landingTime/.32f)*Mathf.PI)*Mathf.Clamp01(landingTime/.10f);
+                float tuck=airBlend*(.14f+rising*.21f),impact=airborne?0:Mathf.Sin((1-landingTime/.32f)*Mathf.PI)*Mathf.Clamp01(landingTime/.10f);
                 float launch=takeoffTime/.14f;
-                hips.localPosition+=Vector3.up*(airBlend*.055f-impact*.13f-launch*.035f);
-                spine.localRotation*=Quaternion.Euler(airBlend*(runPose*9-rising*6)+impact*14,0,0);
-                Rotate(leftThigh,new Vector3(-tuck*21-impact*19,0,airBlend*-3));Rotate(rightThigh,new Vector3(-tuck*14-impact*19,0,airBlend*3));
-                Rotate(leftKnee,new Vector3(tuck*38+impact*34+slide*18,0,0));Rotate(rightKnee,new Vector3(tuck*29+impact*34+slide*12,0,0));
+                hips.localPosition+=Vector3.up*(airBlend*.025f-impact*.045f-launch*.035f);
+                spine.localRotation*=Quaternion.Euler(airBlend*(runPose*4-rising*3)+impact*5,0,0);
+                Rotate(leftThigh,new Vector3(-tuck*21-impact*6,0,airBlend*-3));Rotate(rightThigh,new Vector3(-tuck*14-impact*6,0,airBlend*3));
+                Rotate(leftKnee,new Vector3(tuck*38+impact*12+slide*18,0,0));Rotate(rightKnee,new Vector3(tuck*29+impact*12+slide*12,0,0));
                 Rotate(leftArm,new Vector3(-airBlend*17-impact*9,0,-airBlend*13));Rotate(rightArm,new Vector3(-airBlend*12-impact*9,0,airBlend*13));
                 if(rigBone!=null)rigBone.localScale=Vector3.Scale(rigScale,new Vector3(1+impact*.022f-airBlend*.008f,1-impact*.035f+airBlend*.022f,1+impact*.022f));
             }

@@ -19,7 +19,8 @@ namespace Era
         {
             if(ruined)return position.y+.72f*size;
             var local=Quaternion.Euler(0,-angle,0)*(point-position);
-            return position.y+Mathf.Max(2.65f,4.98f-Mathf.Abs(local.x)*.51f)*size*.4f;
+            // Same pitch and ridge as the Blender kit, with a level lip outside the eaves.
+            return position.y+Mathf.Max(1.305f*size,3.054f*size-Mathf.Abs(local.x)*.53f);
         }
     }
 
@@ -131,7 +132,10 @@ namespace Era
                 var side=Quaternion.Euler(0,building.angle,0)*Vector3.right;
                 var runUp=side*(building.HalfSize.x+1.6f);
                 float bestApproach=Mathf.Max(Ground(p+runUp),Ground(p-runUp));
-                float landing=building.PlatformTop(p+side*(building.HalfSize.x-.6f));
+                // Preserve existing seeded layouts, including the downstream prop sequence.
+                // This sample is the generation clearance, separate from the playable roof.
+                float landing=building.position.y+(building.ruined?.72f:
+                    1.992f-(building.HalfSize.x-.6f)*.204f)*building.size;
                 if(landing-bestApproach>1.91f)continue;
                 result.Add(building);break;
             }
@@ -157,6 +161,9 @@ namespace Era
                 var inverse=Quaternion.Euler(0,-building.angle,0);var local=inverse*(next-building.position);var half=building.HalfSize+Vector2.one*radius;
                 if(Mathf.Abs(local.x)>=half.x||Mathf.Abs(local.z)>=half.y)continue;
                 if(actorFeet>=building.PlatformTop(next)-.035f)continue;
+                // One 18 cm collision substep climbs at most 9.54 cm on a pitched roof.
+                if(BuildingContains(building,from,0) && actorFeet>=building.PlatformTop(from)-.035f &&
+                    actorFeet>=building.PlatformTop(next)-.13f)continue;
                 if(half.x-Mathf.Abs(local.x)<half.y-Mathf.Abs(local.z))local.x=(local.x<0?-1:1)*half.x;
                 else local.z=(local.z<0?-1:1)*half.y;
                 var corrected=building.position+Quaternion.Euler(0,building.angle,0)*local;next.x=corrected.x;next.z=corrected.z;

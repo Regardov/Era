@@ -9,6 +9,7 @@ namespace Era
         float stride,run,landing,lastGround=1;
         [SerializeField]Hero heroType;
         public Hero Hero=>heroType;
+        public bool Outfitted {get; private set;}
         public SkeletalActor skeletal;
         public ArcherAnimationDriver archer;
         public LumenAnimationDriver lumen;
@@ -19,6 +20,10 @@ namespace Era
         void Awake()
         {
             if(!Application.isPlaying)return;
+            var source=GetComponent<AuthoredCharacter>();
+            var outfit=source!=null && source.model==heroType.ToString()
+                ? Resources.Load<HeroOutfit>("Outfits034/"+heroType) : null;
+            Outfitted=outfit!=null && outfit.Dress(this);
             var satin=Shader.Find("Era/Actor Satin");
             if(satin==null||!satin.isSupported)return;
             Color edge=heroType==Hero.Lumen?new Color(1,.70f,.27f):GameData.HeroColor(heroType);
@@ -34,7 +39,7 @@ namespace Era
                         src.IsKeywordEnabled("_EMISSION") || src.IsKeywordEnabled("_NORMALMAP"))continue;
                     if(!cloth.TryGetValue(src,out var mat))
                     {
-                        mat=new Material(satin){name=src.name,color=src.color,mainTexture=src.mainTexture,
+                        mat=new Material(satin){name=src.name,color=Outfitted?outfit.Tint(src.name,src.color):src.color,mainTexture=src.mainTexture,
                             mainTextureScale=src.mainTextureScale,mainTextureOffset=src.mainTextureOffset};
                         mat.SetColor("_Accent",edge);
                         cloth.Add(src,mat);

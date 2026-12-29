@@ -17,7 +17,7 @@ namespace Era
         public static CreatureMotion Create(VisualFactory v,Transform parent,EnemyKind kind)
         {
             if(Application.isPlaying)
-            {var prefab=Resources.Load<GameObject>("Creatures/"+kind);if(prefab!=null)return Instantiate(prefab,parent,false).GetComponent<CreatureMotion>();}
+            {var prefab=Resources.Load<GameObject>("Creatures/"+kind);if(prefab!=null)return CreatureWardrobe.Equip(Instantiate(prefab,parent,false).GetComponent<CreatureMotion>(), kind.ToString());}
             if(kind>=EnemyKind.Skeleton||kind==EnemyKind.Brute)return RoguelikeCreatureArt.Create(v,parent,kind);
             var root=v.Group(kind.ToString(),parent);var m=root.gameObject.AddComponent<CreatureMotion>();m.kind=kind;m.body=v.Group("Living body",root);
             Color teal=new Color(0.40f,0.64f,0.62f),purple=new Color(0.57f,0.44f,0.62f),cream=new Color(0.88f,0.85f,0.69f);

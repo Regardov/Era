@@ -97,6 +97,19 @@ namespace Era.Editor
                         {landed=true;break;}
                     }
                     Check(landed,"jump lands on reachable roof in realm "+stage+" at "+b.position);
+                    if(!b.ruined)
+                    {
+                        var across=rotation*Vector3.right;
+                        var feet=b.position-across*(b.HalfSize.x-.45f);
+                        feet.y=b.PlatformTop(feet);
+                        for(int step=0;step<5;step++)
+                        {
+                            feet=ActorBodies.Move(sim.State,feet,across*(b.HalfSize.x-.45f)*.4f,ActorBodies.Player(climber),followRoof:true);
+                            Check(WorldMap.BuildingContains(b,feet,0) && Mathf.Abs(feet.y-b.PlatformTop(feet))<.035f,
+                                "moving across the gable follows the roof in realm "+stage);
+                        }
+                        Check(Vector3.Dot(feet-b.position,across)>b.HalfSize.x-.5f,"can cross the ridge in realm "+stage);
+                    }
 
                 }
                 Check(quadrants.Count==4,"buildings appear in every map quadrant");

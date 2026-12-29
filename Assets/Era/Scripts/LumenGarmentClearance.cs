@@ -14,7 +14,7 @@ namespace Era
             public Vector3[] source,rest,output,posed;public int[] triangles,representative,row;
         }
         struct Capsule{public Vector3 a,b;public float radius;}
-        sealed class Row{public float y,left,right,front,back,newLeft,newRight,newFront,newBack;}
+        sealed class Row{public float y,posedY,left,right,front,back,newLeft,newRight,newFront,newBack;}
         public LumenAnimationDriver actor;public bool auditCollisions;
         Panel[] panels;Row[] rows;Transform pelvis;Matrix4x4 pelvisRestInverse;
         Capsule[] caps=new Capsule[6],localCaps=new Capsule[6];
@@ -60,6 +60,23 @@ namespace Era
             float dy=c.b.y-c.a.y,da=c.b[axis]-c.a[axis],t=Mathf.Abs(dy)<.00001f?(sign*c.b[axis]>sign*c.a[axis]?1:0):Mathf.Clamp01((y-c.a.y+radius*sign*da*Mathf.Sign(dy)/Mathf.Sqrt(dy*dy+da*da))/dy);
             float gap=Mathf.Abs(y-Mathf.Lerp(c.a.y,c.b.y,t));return Mathf.Lerp(c.a[axis],c.b[axis],t)+sign*Mathf.Sqrt(Mathf.Max(0,radius*radius-gap*gap));
         }
+        // A bent knee must leave the opening of the skirt. The front panels
+        // follow the upper thigh while the train hangs back under gravity.
+        // All three layers share the same fold field and belt line.
+        static Vector3 Gather(Vector3 rest,float sweep,float lift,float drop)
+        {
+            float t=Mathf.Clamp01((1.36f-rest.y)/1.20f);
+            float front=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.075f,.19f,rest.z));
+            float pleat=Mathf.Cos(21*rest.x/(.65f+.35f*t));
+            float fold=Mathf.Sin(t*17+.55f*pleat);
+            float fan=1+t*(.12f+.10f*sweep)+.042f*t*fold;
+            float lapY=1.36f-.63f*lift*t+.155f*sweep*Mathf.SmoothStep(0,1,t*3);
+            float backY=1.36f-drop*t;
+            float y=Mathf.Lerp(backY,lapY,front)+t*(.022f*pleat+.018f*fold);
+            float z=rest.z+t*Mathf.Lerp(-.16f*sweep,.42f*sweep,front);
+            z+=rest.z*t*(.095f*pleat+.11f*fold);
+            return new Vector3(rest.x*fan,y,z);
+        }
         void LateUpdate()
         {
             Bind();if(actor==null||GameApp.Instance?.WorldPaused==true)return;MaxPenetration=MaxCorrection=0;CorrectedVertices=0;finite=true;WorstPanel="";
@@ -70,14 +87,24 @@ namespace Era
                 caps[index++]=new Capsule{a=thigh,b=shin,radius=.080f};caps[index++]=new Capsule{a=shin,b=foot,radius=.084f};caps[index++]=new Capsule{a=foot,b=toe,radius=.070f};
             }
             for(int i=0;i<caps.Length;i++)localCaps[i]=new Capsule{a=unpose.MultiplyPoint3x4(caps[i].a),b=unpose.MultiplyPoint3x4(caps[i].b),radius=caps[i].radius};
+            float gather=actor.RobeGather;
+            if(gather<.001f)gather=0;
+            Vector3 a=localCaps[0].b-localCaps[0].a,b=localCaps[3].b-localCaps[3].a;
+            float angle=Mathf.Clamp(Mathf.Max(Mathf.Atan2(a.z,-a.y),Mathf.Atan2(b.z,-b.y)),.24f,1.35f);
+            float sweep=Mathf.Sin(angle),lift=Mathf.Cos(angle);
+            float drop=Mathf.Clamp(delta.MultiplyPoint3x4(Vector3.up*1.36f).y-.105f,.30f,.84f);
+            // Gather the robe between its belt and hem as the pelvis drops.
+            // Test the compressed rows against both legs before posing the mesh.
+            float hemRise=Mathf.Clamp(.08f-delta.MultiplyPoint3x4(Vector3.up*.08f).y,0,.78f);
             foreach(var row in rows)
             {
+                row.posedY=row.y+hemRise*Mathf.Clamp01((1.05f-row.y)/.97f);
                 row.newLeft=row.left;row.newRight=row.right;row.newFront=row.front;row.newBack=row.back;
                 foreach(var c in localCaps)
                 {
-                    float radius=c.radius+.085f;if(!Covers(c,row.y,radius))continue;
-                    row.newLeft=Mathf.Max(row.newLeft,Bound(c,row.y,0,1,radius));row.newRight=Mathf.Min(row.newRight,Bound(c,row.y,0,-1,radius));
-                    row.newFront=Mathf.Max(row.newFront,Bound(c,row.y,2,1,radius));row.newBack=Mathf.Min(row.newBack,Bound(c,row.y,2,-1,radius));
+                    float radius=c.radius+.085f;if(!Covers(c,row.posedY,radius))continue;
+                    row.newLeft=Mathf.Max(row.newLeft,Bound(c,row.posedY,0,1,radius));row.newRight=Mathf.Min(row.newRight,Bound(c,row.posedY,0,-1,radius));
+                    row.newFront=Mathf.Max(row.newFront,Bound(c,row.posedY,2,1,radius));row.newBack=Mathf.Min(row.newBack,Bound(c,row.posedY,2,-1,radius));
                 }
             }
             foreach(var p in panels)
@@ -86,22 +113,68 @@ namespace Era
                 {
                     if(p.representative[i]!=i){p.output[i]=p.output[p.representative[i]];p.posed[i]=p.posed[p.representative[i]];continue;}
                     var rest=p.rest[i];var row=rows[p.row[i]];
-                    var q=new Vector3(Mathf.LerpUnclamped(row.newRight,row.newLeft,(rest.x-row.right)/Mathf.Max(.01f,row.left-row.right)),rest.y,Mathf.LerpUnclamped(row.newBack,row.newFront,(rest.z-row.back)/Mathf.Max(.01f,row.front-row.back)));
+                    var q=new Vector3(Mathf.LerpUnclamped(row.newRight,row.newLeft,(rest.x-row.right)/Mathf.Max(.01f,row.left-row.right)),row.posedY,Mathf.LerpUnclamped(row.newBack,row.newFront,(rest.z-row.back)/Mathf.Max(.01f,row.front-row.back)));
+                    if(gather>0&&rest.y<1.36f)q=Vector3.Lerp(q,Gather(rest,sweep,lift,drop),gather);
                     for(int iteration=0;iteration<2;iteration++)foreach(var c in localCaps)
                     {
                         var center=Nearest(c,q);var d=q-center;float length=d.magnitude,radius=c.radius+.065f;
                         if(length<radius){if(length<.0001f)d=new Vector3(rest.x,0,rest.z).normalized;else d/=length;q=center+d*radius;}
                     }
-                    var final=delta.MultiplyPoint3x4(q);MaxCorrection=Mathf.Max(MaxCorrection,Vector3.Distance(final,delta.MultiplyPoint3x4(rest)));if((q-rest).sqrMagnitude>.000001f)CorrectedVertices++;
+                    var final=delta.MultiplyPoint3x4(q);final.y=Mathf.Max(.022f,final.y);MaxCorrection=Mathf.Max(MaxCorrection,Vector3.Distance(final,delta.MultiplyPoint3x4(rest)));if((q-rest).sqrMagnitude>.000001f)CorrectedVertices++;
                     p.output[i]=p.posed[i]=final;finite&=ActorMotionMath.Finite(p.output[i])&&p.output[i].magnitude<8;
-                    if(auditCollisions)foreach(var c in caps)MaxPenetration=Mathf.Max(MaxPenetration,c.radius-Vector3.Distance(p.posed[i],Nearest(c,p.posed[i])));
                 }
+                if(gather>0)ClearFolds(p);
+                if(auditCollisions)for(int i=0;i<p.posed.Length;i++)foreach(var c in caps)
+                    MaxPenetration=Mathf.Max(MaxPenetration,c.radius-Vector3.Distance(p.posed[i],Nearest(c,p.posed[i])));
                 if(auditCollisions)for(int t=0;t<p.triangles.Length;t+=3)
                 {
                     var point=(p.posed[p.triangles[t]]+p.posed[p.triangles[t+1]]+p.posed[p.triangles[t+2]])/3;
                     foreach(var c in caps){float amount=c.radius-Vector3.Distance(point,Nearest(c,point));if(amount>MaxPenetration){MaxPenetration=amount;WorstPanel=p.skin.name+" triangle "+t/3;}}
                 }
                 p.mesh.vertices=p.output;p.mesh.RecalculateNormals();p.mesh.RecalculateBounds();
+            }
+        }
+        // A projected vertex can clear a bent knee while its adjoining face
+        // still intersects it. Push the whole fold and keep split seams welded.
+        void ClearFolds(Panel panel)
+        {
+            var v=panel.posed;var map=panel.representative;var indices=panel.triangles;
+            for(int pass=0;pass<4;pass++)
+            {
+                bool changed=false;
+                for(int t=0;t<indices.Length;t+=3)
+                {
+                    int i=map[indices[t]],j=map[indices[t+1]],k=map[indices[t+2]];
+                    var point=(v[i]+v[j]+v[k])/3;
+                    foreach(var cap in caps)
+                    {
+                        var d=point-Nearest(cap,point);
+                        float radius=cap.radius+.026f;
+                        if(d.sqrMagnitude>=radius*radius)continue;
+                        var push=d.sqrMagnitude>.000001f?d*(radius/d.magnitude-1):Vector3.up*radius;
+                        v[i]+=push;v[j]+=push;v[k]+=push;point+=push;changed=true;
+                    }
+                }
+                if(!changed)break;
+                // Neighbouring triangles share corners, so constraints on an
+                // extended leg can move those corners into the folded leg.
+                for(int i=0;i<v.Length;i++)
+                {
+                    if(i!=map[i])continue;
+                    foreach(var cap in caps)
+                    {
+                        var d=v[i]-Nearest(cap,v[i]);
+                        float radius=cap.radius+.019f;
+                        if(d.sqrMagnitude<radius*radius)
+                            v[i]+=d.sqrMagnitude>.000001f?d*(radius/d.magnitude-1):Vector3.up*radius;
+                    }
+                    v[i].y=Mathf.Max(.022f,v[i].y);
+                }
+            }
+            for(int i=0;i<v.Length;i++)
+            {
+                panel.output[i]=v[i]=v[map[i]];
+                finite&=ActorMotionMath.Finite(v[i])&&v[i].magnitude<8;
             }
         }
         void OnDestroy(){if(panels==null)return;foreach(var p in panels){if(p.skin!=null){p.skin.sharedMesh=p.original;p.skin.bones=p.originalBones;p.skin.rootBone=p.originalRoot;}Destroy(p.mesh);}}

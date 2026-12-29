@@ -12,7 +12,7 @@ namespace Era
     public static class ActorBodies
     {
         public const float Skin=.006f;
-        public static ActorCapsule Player(PlayerState p)=>new ActorCapsule(.4f,p.crouching?1.88f:2.23f,p.airJumpsUsed==0);
+        public static ActorCapsule Player(PlayerState p)=>new ActorCapsule(.4f,Mathf.Lerp(p.crouching?1.88f:2.23f,1.56f,GameData.SlideWeight(p.slideTime)),p.airJumpsUsed==0);
         public static ActorCapsule Enemy(EnemyState e)
         {
             float radius=EnemyCatalog.Radius(e.kind)*.82f;
@@ -30,11 +30,12 @@ namespace Era
         }
         public static bool Overlap(ActorCapsule a,Vector3 p,ActorCapsule b,Vector3 q,float tolerance=0)
         {float r=PlanarRadius(a,p,b,q)-tolerance;return r>0&&new Vector2(p.x-q.x,p.z-q.z).sqrMagnitude<r*r;}
-        public static Vector3 Move(WorldState state,Vector3 from,Vector3 delta,ActorCapsule shape,int ignoreEnemy=-1,bool ignorePlayers=true)
+        public static Vector3 Move(WorldState state,Vector3 from,Vector3 delta,ActorCapsule shape,int ignoreEnemy=-1,bool ignorePlayers=true,bool followRoof=false)
         {
             delta.y=0;var position=from;int steps=Mathf.Max(1,Mathf.CeilToInt(delta.magnitude/.18f));Vector3 step=delta/steps;
             for(int n=0;n<steps;n++)
             {
+                var origin=position;
                 Vector3 remaining=WorldMap.Resolve(position,step,shape.radius,position.y)-position;remaining.y=0;
                 for(int slide=0;slide<3&&remaining.sqrMagnitude>.0000001f;slide++)
                 {
@@ -44,6 +45,16 @@ namespace Era
                     position+=remaining*(earliest<1?Mathf.Max(0,earliest-.0001f):1);
                     if(earliest>=1)break;
                     remaining*=1-earliest;float inward=Vector3.Dot(remaining,normal);if(inward<0)remaining-=normal*inward;
+                }
+                // Follow the supporting roof before another substep, including a fast slide.
+                if(followRoof && step.sqrMagnitude>0 && origin.y>WorldMap.Ground(origin)+.4f)
+                {
+                    foreach(var b in WorldMap.Buildings)
+                    {
+                        if(b.ruined || !WorldMap.BuildingContains(b,origin,0) || !WorldMap.BuildingContains(b,position,0))continue;
+                        if(Mathf.Abs(b.PlatformTop(origin)-origin.y)<.04f)position.y=b.PlatformTop(position);
+                        break;
+                    }
                 }
                 // A wall correction is also subject to body contacts on the next substep.
                 var bounded=WorldMap.Resolve(position,Vector3.zero,shape.radius,position.y);bounded.y=position.y;position=bounded;

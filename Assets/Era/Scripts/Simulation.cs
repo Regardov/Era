@@ -146,6 +146,7 @@ namespace Era
             p.eCooldown = Mathf.Max(0, p.eCooldown - dt * recharge);
             p.relicCooldown = Mathf.Max(0, p.relicCooldown - dt * recharge);
             p.dashCooldown = Mathf.Max(0, p.dashCooldown - dt * recharge);
+            p.slideTime = Mathf.Max(0, p.slideTime - dt);
             p.invulnerability = Mathf.Max(0, p.invulnerability - dt);
             p.boost = Mathf.Max(0, p.boost - dt);
             p.castTime=Mathf.Max(0,p.castTime-dt);
@@ -178,15 +179,18 @@ namespace Era
             var move = Vector3.ClampMagnitude(new Vector3(Safe(input.x), 0, Safe(input.z)), 1);
             float facing=move.sqrMagnitude>0.02f?Mathf.Atan2(move.x,move.z)*Mathf.Rad2Deg:Safe(input.yaw);
             if(move.sqrMagnitude<=.02f&&p.weaponPoseTime>0)facing=p.weaponAimYaw;
+            if(p.slideTime>0&&p.dashTime>0)facing=Mathf.Atan2(p.dashDirection.x,p.dashDirection.z)*Mathf.Rad2Deg;
             p.yaw = Mathf.MoveTowardsAngle(p.yaw,facing,720*dt);
             if (input.dash && p.dashCooldown <= 0)
             {
                 p.dashDirection = move.sqrMagnitude > 0.01f ? move : Quaternion.Euler(0, p.yaw, 0) * Vector3.forward;
+                p.crouching=false;
+                p.slideTime=p.grounded&&move.sqrMagnitude>.01f?GameData.SlideDuration:0;
                 p.dashTime = 0.19f; p.dashCooldown = 3; p.invulnerability = 0.28f;
                 Effect(2, p.position + Vector3.up * 0.2f, 2);
                 OnItemDash(p,p.position);
             }
-            if (p.dashTime > 0) { p.position=MovePlayerBody(p,p.dashDirection*24*dt); p.dashTime -= dt; }
+            if (p.dashTime > 0) { p.position=MovePlayerBody(p,p.dashDirection*24*dt); p.dashTime=Mathf.Max(0,p.dashTime-dt); }
             else p.position=MovePlayerBody(p,move*(GameData.BaseMoveSpeed*p.moveSpeed*(1+p.auraBonuses[4])*reality*(p.boost>0?1.3f:1)*(p.crouching?.43f:1)*(p.slowed>0?.6f:1)*(p.hitSlide>0?.2f:1))*dt);
             if(p.hitSlide>0){p.position=MovePlayerBody(p,p.knockback*dt);p.knockback*=Mathf.Exp(-11*dt);p.hitSlide=Mathf.Max(0,p.hitSlide-dt);}
             float ground=ActorBodies.Support(State,p,p.position,p.position.y);
@@ -199,6 +203,7 @@ namespace Era
             { if(airJump){p.airJumpsUsed++;Effect(2,p.position,1.4f);}p.verticalSpeed=10.8f;p.grounded=false;p.crouching=false;p.jumpBuffer=p.coyoteTime=0;p.jumpSerial++; }
             if(!p.grounded)
             {
+                p.slideTime=0;
                 if(!input.jumpHeld && p.verticalSpeed>4.5f)p.verticalSpeed=4.5f;
                 p.verticalSpeed-=(p.verticalSpeed>0?24:36)*dt;
                 float nextFeet=p.position.y+p.verticalSpeed*dt;
