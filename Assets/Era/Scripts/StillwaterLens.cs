@@ -19,10 +19,13 @@ namespace Era
             var b=RenderTexture.GetTemporary(w,h,0,RenderTextureFormat.DefaultHDR);
             a.filterMode=b.filterMode=FilterMode.Bilinear;
             try {
+                var app=GameApp.Instance;
+                bool gallery=app!=null && !app.InRun;
+                material.SetFloat("_Gallery",gallery ? 1f : 0f);
                 Graphics.Blit(source,a,material,0);
                 material.SetVector("_BlurDirection",new Vector2(1,0));Graphics.Blit(a,b,material,1);
                 material.SetVector("_BlurDirection",new Vector2(0,1));Graphics.Blit(b,a,material,1);
-                material.SetTexture("_BloomTex",a);material.SetFloat("_BloomStrength",.22f);material.SetFloat("_OcclusionStrength",.68f);
+                material.SetTexture("_BloomTex",a);material.SetFloat("_BloomStrength",.105f);material.SetFloat("_OcclusionStrength",.4f);
                 Graphics.Blit(source,destination,material,2);
             }
             finally {RenderTexture.ReleaseTemporary(a);RenderTexture.ReleaseTemporary(b);}

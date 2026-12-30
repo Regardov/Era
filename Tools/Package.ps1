@@ -1,8 +1,9 @@
-param([string]$Version='0.34.0')
+param([string]$Version='0.35.0',[string]$BuildDirectory='Builds/Windows')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $eraProject=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$eraBuild=Join-Path $eraProject 'Builds/Windows'
+$eraBuild=(Resolve-Path -LiteralPath (Join-Path $eraProject $BuildDirectory)).Path
+if((Split-Path -Leaf $eraBuild) -match '^Windows-v(.+)$' -and $Matches[1] -ne $Version){throw 'Build folder differs from the requested version'}
 $eraOut=Join-Path $eraProject "Releases/v$Version"
 New-Item -ItemType Directory -Path $eraOut -Force | Out-Null
 $eraArchive=Join-Path $eraOut 'Era-Windows.zip'
@@ -57,5 +58,5 @@ try{
 }finally{$eraZip.Dispose()}
 $eraHash=(Get-FileHash -LiteralPath $eraArchive -Algorithm SHA256).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText($eraArchive+'.sha256',"$eraHash  Era-Windows.zip`n",[Text.UTF8Encoding]::new($false))
-& (Join-Path $PSScriptRoot 'Verify-Package.ps1') -Archive $eraArchive
+& (Join-Path $PSScriptRoot 'Verify-Package.ps1') -Archive $eraArchive -BuildDirectory $BuildDirectory
 Write-Output "Ready: $eraArchive"

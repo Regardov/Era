@@ -113,7 +113,7 @@ namespace Era
             if (State.phase != RunPhase.Playing) return;
             foreach(var player in State.players)
                 if(inputs.TryGetValue(player.id,out var choice)&&choice.choice>=0)ChooseItem(player,choice.choice);
-            if(UpgradePaused)return;
+            if(UpgradePaused){foreach(var player in State.players)player.actions=default;return;}
             TickDifficulty(dt);
             RefreshAuras();
             State.elapsed += dt;
@@ -122,7 +122,8 @@ namespace Era
             foreach (var p in State.players)
             {
                 inputs.TryGetValue(p.id, out var input);
-                TickPlayer(p, input ?? new InputFrame(), dt);
+                if(input==null)p.actions=default;
+                TickPlayer(p, input ?? emptyInput, dt);
             }
             TickShrines(dt,inputs);TickAfflictions(dt);TickEnemies(dt);TickHazards(dt);TickItemFields(dt);
             SettleBodies(dt);
@@ -135,6 +136,7 @@ namespace Era
             if (State.phase == RunPhase.Playing && State.players.TrueForAll(p => p.downed || p.eliminated))
                 EndDefeatedRun();
         }
+        readonly InputFrame emptyInput=new InputFrame();
         void TickPlayer(PlayerState p, InputFrame input, float dt)
         {
             p.slowed=Mathf.Max(0,p.slowed-dt);
@@ -161,7 +163,7 @@ namespace Era
                 foreach (var other in State.players)
                 {
                     if (other.id == p.id || other.downed || other.eliminated) continue;
-                    if (inputsForRevive != null && inputsForRevive.TryGetValue(other.id, out var intent) && intent.revive &&
+                    if (inputsForRevive != null && inputsForRevive.TryGetValue(other.id, out var assist) && assist.revive &&
                         Vector3.Distance(other.position, p.position) < 3.5f) reviving = true;
                 }
                 p.reviveProgress = reviving ? p.reviveProgress + dt : Mathf.Max(0, p.reviveProgress - dt * 0.5f);
@@ -181,11 +183,11 @@ namespace Era
             if(move.sqrMagnitude<=.02f&&p.weaponPoseTime>0)facing=p.weaponAimYaw;
             if(p.slideTime>0&&p.dashTime>0)facing=Mathf.Atan2(p.dashDirection.x,p.dashDirection.z)*Mathf.Rad2Deg;
             p.yaw = Mathf.MoveTowardsAngle(p.yaw,facing,720*dt);
-            if (input.dash && p.dashCooldown <= 0)
+            if (p.actions.Dodge(input.dash,p.dashCooldown,recharge,dt,move,out var intent))
             {
-                p.dashDirection = move.sqrMagnitude > 0.01f ? move : Quaternion.Euler(0, p.yaw, 0) * Vector3.forward;
+                p.dashDirection = intent.sqrMagnitude > 0.01f ? intent : Quaternion.Euler(0, p.yaw, 0) * Vector3.forward;
                 p.crouching=false;
-                p.slideTime=p.grounded&&move.sqrMagnitude>.01f?GameData.SlideDuration:0;
+                p.slideTime=p.grounded&&intent.sqrMagnitude>.01f?GameData.SlideDuration:0;
                 p.dashTime = 0.19f; p.dashCooldown = 3; p.invulnerability = 0.28f;
                 Effect(2, p.position + Vector3.up * 0.2f, 2);
                 OnItemDash(p,p.position);
@@ -213,9 +215,9 @@ namespace Era
                 if(p.position.y<=ground) { p.position.y=ground;p.verticalSpeed=0;p.grounded=true;p.landSerial++; }
             }
             p.velocity=(p.position-before)/Mathf.Max(0.001f,dt);
-            if (input.primary && p.qCooldown <= 0) CastQ(p);
-            if (input.secondary && p.eCooldown <= 0) CastE(p);
-            if (input.relic && p.relicCooldown <= 0) CastRelic(p);
+            if (p.actions.Primary(input,p,recharge,dt)) CastQ(p);
+            if (p.actions.Secondary(input,p,recharge,dt)) CastE(p);
+            if (p.actions.Relic(input,p,recharge,dt)) CastRelic(p);
             TickWeapons(p,dt);
             TickAuraDamage(p,dt);
             TickItems(p,dt);

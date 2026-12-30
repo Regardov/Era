@@ -9,6 +9,7 @@ namespace Era
         public HeroMotion Preview {get;private set;}
         public Vector3 CameraFollowTarget {get;private set;}
         public Vector3 CameraFocus {get;private set;}
+        public float CameraDistance=>boom;
         public Vector3 PlayerHealthAnchor(PlayerState player)
         {
             return PlayerVisualPosition(player)+Vector3.up*(player.crouching?2.1f:2.6f);
@@ -31,9 +32,12 @@ namespace Era
         readonly MaterialPropertyBlock hitBlock=new MaterialPropertyBlock();
         readonly HashSet<int> seen=new HashSet<int>();
         Transform dynamicRoot,previewRoot;
+        HeroGallery gallery;
+        bool followReady;
+        float viewYaw,viewPitch,elevation,boom,bossFraming;
         float shake,footstep;
         int lastCoins,lastLevel=1;
-        class Actor {public GameObject root,weapon;public ActorBodyCollider body;public HeroMotion hero;public CreatureMotion creature;public Transform telegraph,attackTelegraph;public float hp=-1,hitFlash;public int jump,land,cast,weaponKind=-1,weaponSerial,hitSerial;public Hero kind;public Renderer[] renderers;public Color[][] colors;public Vector3 lastPosition;}
+        class Actor {public GameObject root,weapon;public ActorBodyCollider body;public HeroMotion hero;public CreatureMotion creature;public CostumeMotion costume;public StatusPresentation status;public float slide;public bool elite;public Transform telegraph;public AttackMark mark;public float hp=-1,hitFlash;public int jump,land,cast,weaponKind=-1,weaponSerial,hitSerial;public Hero kind;public Renderer[] renderers;public Color[][] colors;}
         class ChestVisual {public GameObject root;public Transform lid;public float openness;public bool announced;}
         void Awake()
         {
@@ -68,20 +72,20 @@ namespace Era
             worldTree.Present(stage,app.InRun);
             if(!app.InRun)
             {
-                Camera.fieldOfView=app.Page==MenuPage.Characters?42:50;
                 if(Preview==null || Preview.Hero!=app.SelectedHero)
-                {if(Preview!=null)Destroy(Preview.gameObject);Preview=HeroMotion.Create(v,previewRoot,app.SelectedHero,"Selected wanderer");Preview.transform.position=new Vector3(1,0,-1);Preview.transform.localScale=Vector3.one*2;}
-                Preview.gameObject.SetActive(true);Preview.Pose(Vector3.zero,true,0,0,false,false);
-                Preview.transform.rotation=Quaternion.Euler(0,150+Mathf.Sin(Time.unscaledTime*0.3f)*7,0);
-                bool character=app.Page==MenuPage.Characters || app.State!=null;
-                Preview.transform.position=character?new Vector3(-.4f,0,0):new Vector3(1,0,-1);Preview.transform.localScale=Vector3.one*(character?1.65f:2);
-                var target=character?new Vector3(4.2f,2.9f,-6.3f):new Vector3(12,7,-18);
-                Camera.transform.position=Vector3.Lerp(Camera.transform.position,target,1-Mathf.Exp(-Time.unscaledDeltaTime*3));
-                Camera.transform.LookAt(character?new Vector3(.15f,1.65f,0):new Vector3(-3,1.6f,3));
+                {
+                    if(Preview!=null){Preview.gameObject.SetActive(false);Destroy(Preview.gameObject);}
+                    Preview=HeroMotion.Create(v,previewRoot,app.SelectedHero,"Selected wanderer");
+                }
+                previewRoot.gameObject.SetActive(true);
+                Preview.Pose(Vector3.zero,true,0,0,false,false);
+                gallery??=previewRoot.gameObject.AddComponent<HeroGallery>();
+                gallery.Frame(Camera,Preview,app);
+                followReady=false;
                 if(app.State!=null)SyncChests(app.State);
                 return;
             }
-            if(Preview!=null)Preview.gameObject.SetActive(false);
+            if(previewRoot.gameObject.activeSelf)previewRoot.gameObject.SetActive(false);
             Camera.fieldOfView=60;
             var state=app.State;float blend=1-Mathf.Exp(-PresentationMotion.Delta*20);
             seen.Clear();
@@ -92,13 +96,23 @@ namespace Era
                 {
                     if(actor!=null)Destroy(actor.root);
                     var hero=HeroMotion.Create(v,dynamicRoot,p.hero,p.name);actor=new Actor{root=hero.gameObject,hero=hero,kind=p.hero,hp=p.hp,jump=p.jumpSerial,land=p.landSerial,cast=p.castSerial};actors[p.id]=actor;actor.root.transform.position=p.position;
+                    actor.costume=actor.root.GetComponent<CostumeMotion>();
+                    if(actor.costume!=null)actor.costume.owner=p.id;
+                    if(!actor.root.TryGetComponent<AbilityPresentation>(out var ability))ability=actor.root.AddComponent<AbilityPresentation>();
+                    ability.owner=p.id;
                     v.Ring("Ally marker",actor.root.transform,0.67f,GameData.HeroColor(p.hero),0.035f).transform.localPosition=Vector3.up*0.045f;
                 }
-                actor.body??=ActorBodyCollider.Attach(actor.root);actor.body.Present(p);var costume=actor.root.GetComponent<CostumeMotion>();if(costume!=null)costume.owner=p.id;
+                actor.body??=ActorBodyCollider.Attach(actor.root);actor.body.Present(p);
                 actor.root.SetActive(!p.eliminated);
                 actor.root.transform.position=app.IsHost&&p.id==app.LocalId?app.LocalPresentationPosition(p):Vector3.Lerp(actor.root.transform.position,p.position,blend);
                 actor.root.transform.rotation=actor.hero.archer!=null?Quaternion.Euler(0,actor.hero.archer.ResolveFacing(p,PresentationMotion.Delta),0):Quaternion.Slerp(actor.root.transform.rotation,Quaternion.Euler(0,p.yaw,0),blend);
-                if(actor.root.GetComponent<AbilityPresentation>()==null)actor.root.AddComponent<AbilityPresentation>().owner=p.id;
+                if(p.slideTime>actor.slide && !p.downed)
+                {
+                    var kick=p.position+Vector3.up*.065f;
+                    PresentationFx.Emit(kick, new Color(.78f,.66f,.43f),.8f,FeedbackKind.Dust,-p.dashDirection);
+                    footstep=.19f;
+                }
+                actor.slide=p.slideTime;
                 if(actor.hero.archer!=null)actor.hero.archer.Present(p);else if(actor.hero.lumen!=null)actor.hero.lumen.Present(p);else if(actor.hero.skeletal!=null)actor.hero.skeletal.Hero(p);else actor.hero.Pose(p.velocity,p.grounded,p.verticalSpeed,Mathf.Max(p.castTime,p.weaponPoseTime*2),p.downed,p.dashTime>0);
                 int shownWeapon=p.lastWeapon;
                 if(p.hero==Hero.Echo&&shownWeapon<0&&p.weapons.Length>0)shownWeapon=p.weapons[0];
@@ -137,10 +151,11 @@ namespace Era
                 {var creature=e.kind==EnemyKind.Warden?BossArt.Create(v,dynamicRoot,Mathf.Max(1,e.bossStage)):CreatureMotion.Create(v,dynamicRoot,e.kind);actor=new Actor{root=creature.gameObject,creature=creature};actor.renderers=actor.root.GetComponentsInChildren<Renderer>();actor.colors=new Color[actor.renderers.Length][];for(int r=0;r<actor.renderers.Length;r++){var mats=actor.renderers[r].sharedMaterials;actor.colors[r]=new Color[mats.Length];for(int m=0;m<mats.Length;m++)actor.colors[r][m]=mats[m]!=null&&mats[m].HasProperty("_Color")?mats[m].color:Color.white;}actors[e.id]=actor;actor.root.transform.position=e.position;var target=state.players.Find(p=>!p.downed&&!p.eliminated);if(target!=null){var facing=target.position-e.position;facing.y=0;if(facing.sqrMagnitude>.01f)actor.root.transform.rotation=Quaternion.LookRotation(facing);}}
                 var visualBefore=actor.root.transform.position;
                 var direction=e.position-actor.root.transform.position;direction.y=0;
-                if(e.eliteShrine>=0&&actor.root.transform.Find("Elite guardian halo")==null){actor.root.transform.localScale*=1.2f;v.Ring("Elite guardian halo",actor.root.transform,.9f,new Color(1,.25f,.12f),.065f).transform.localPosition=Vector3.up*.06f;}
-                if(direction.sqrMagnitude>0.0004f)actor.root.transform.rotation=Quaternion.Slerp(actor.root.transform.rotation,Quaternion.LookRotation(direction),blend);
+                if(e.eliteShrine>=0&&!actor.elite){actor.elite=true;actor.root.transform.localScale*=1.2f;v.Ring("Elite guardian halo",actor.root.transform,.9f,new Color(1,.25f,.12f),.065f).transform.localPosition=Vector3.up*.06f;}
+                bool faceLocked=e.meleeWindup>0||e.recovery>0||e.kind>=EnemyKind.Skeleton||e.kind==EnemyKind.Brute||e.kind==EnemyKind.Warden&&e.spawnGrace<=0;
+                if(!faceLocked&&direction.sqrMagnitude>0.0004f)actor.root.transform.rotation=Quaternion.Slerp(actor.root.transform.rotation,Quaternion.LookRotation(direction),blend);
                 actor.root.transform.position=Vector3.Lerp(actor.root.transform.position,e.position,blend);
-                if(e.kind>=EnemyKind.Skeleton||e.kind==EnemyKind.Brute||e.kind==EnemyKind.Warden&&e.spawnGrace<=0)actor.root.transform.rotation=Quaternion.Slerp(actor.root.transform.rotation,Quaternion.Euler(0,e.facing,0),blend);
+                if(faceLocked)actor.root.transform.rotation=Quaternion.Slerp(actor.root.transform.rotation,Quaternion.Euler(0,e.facing,0),blend);
                 if(e.kind==EnemyKind.Slime&&e.summonGeneration>0)actor.root.transform.localScale=Vector3.one*.6f;
                 if(e.hitSerial!=actor.hitSerial){if(!EnemyCatalog.EffectImmune(e.kind))actor.creature.Hit(app.LocalPlayer!=null?(e.position-app.LocalPlayer.position).normalized:-actor.root.transform.forward);actor.hitFlash=.13f;}actor.hp=e.hp;actor.hitSerial=e.hitSerial;
                 bool flashed=actor.hitFlash>0;if(!app.WorldPaused)actor.hitFlash=Mathf.Max(0,actor.hitFlash-Time.unscaledDeltaTime);
@@ -149,22 +164,21 @@ namespace Era
                 if(actor.telegraph!=null&&e.spawnGrace<=0){Destroy(actor.telegraph.gameObject);actor.telegraph=null;}
                 if(e.meleeWindup>0)
                 {
-                    if(actor.attackTelegraph==null)actor.attackTelegraph=v.Ring("Attack hitbox warning",dynamicRoot,1,new Color(1,.19f,.08f),.07f).transform;
-                    Vector3 center=e.attackStyle==3||e.attackStyle==1?e.attackPosition:e.position+e.attackDirection*EnemyCatalog.Reach(e.kind)*.5f;center.y=WorldMap.Ground(center)+.08f;
-                    actor.attackTelegraph.position=center;actor.attackTelegraph.localScale=Vector3.one*(e.attackStyle==3?3:e.attackStyle==1?.8f:e.attackStyle==2?2.5f:EnemyCatalog.Reach(e.kind)*.65f);
+                    actor.mark??=new AttackMark(dynamicRoot);
+                    actor.mark.Show(state,e);
                 }
-                else if(actor.attackTelegraph!=null){Destroy(actor.attackTelegraph.gameObject);actor.attackTelegraph=null;}
-                // Articulated creatures use render displacement, not sparse 30 Hz state deltas.
-                bool articulated=actor.creature.golem!=null||actor.creature.bat!=null;
-                var travel=articulated?actor.root.transform.position-visualBefore:e.position-actor.lastPosition;if(articulated)travel.y=0;
-                float measured=PresentationMotion.Delta>0?Mathf.Min(e.speed*(articulated?1.6f:1),travel.magnitude/PresentationMotion.Delta):0;
+                else actor.mark?.Hide();
+                var travel=actor.root.transform.position-visualBefore;
+                travel.y=0;
+                float measured=PresentationMotion.Delta>0?Mathf.Min(e.speed*1.6f,travel.magnitude/PresentationMotion.Delta):0;
                 actor.body??=ActorBodyCollider.Attach(actor.root);actor.body.Present(e);
-                var status=actor.root.GetComponent<StatusPresentation>();if(status==null)status=actor.root.AddComponent<StatusPresentation>();status.Present(e);
-                actor.creature.Present(e,measured);actor.lastPosition=e.position;
+                if(!actor.status && !actor.root.TryGetComponent(out actor.status))actor.status=actor.root.AddComponent<StatusPresentation>();
+                actor.status.Present(e);
+                actor.creature.Present(e,measured);
             }
-            var dead=new List<int>();foreach(var pair in actors)if(!seen.Contains(pair.Key))dead.Add(pair.Key);
+            var dead=retiredIds;dead.Clear();foreach(var pair in actors)if(!seen.Contains(pair.Key))dead.Add(pair.Key);
             foreach(int id in dead)
-            {var a=actors[id];a.body?.Retire();if(a.telegraph!=null)Destroy(a.telegraph.gameObject);if(a.attackTelegraph!=null)Destroy(a.attackTelegraph.gameObject);if(a.creature!=null)a.creature.Die();else Destroy(a.root);actors.Remove(id);}
+            {var a=actors[id];a.body?.Retire();if(a.telegraph!=null)Destroy(a.telegraph.gameObject);a.mark?.Retire();if(a.creature!=null)a.creature.Die();else Destroy(a.root);actors.Remove(id);}
             SyncHits(state);
             SyncAuras(state);SyncPortal(state);SyncHazards(state);SyncItemFields(state);SyncProjectiles(state,blend);SyncPickups(state,blend);SyncLoot(state);SyncEffects(state);SyncChests(state);
             encounters??=new EncounterView(v,dynamicRoot);encounters.Present(state);
@@ -181,42 +195,59 @@ namespace Era
             // The archer now interpolates its root too; a separate focus would
             // hide camera jitter while leaving the character stepping at 30 Hz.
             CameraFollowTarget=target;
-            cameraHeight=PresentationMotion.Damp(cameraHeight,p.crouching?1.12f:1.65f,12,PresentationMotion.Delta);
-            // Orbit around the visible character, including when looking upward.
-            // Terrain shortens the boom rather than decoupling the view from its pivot.
-            float lookPitch=Mathf.Clamp(app.CameraPitch,GameApp.MinCameraPitch,GameApp.MaxCameraPitch);
-            float orbitPitch=lookPitch;
-            var pivot=target+Vector3.up*cameraHeight;var rotation=Quaternion.Euler(orbitPitch,app.CameraYaw,0);
-            var desired=pivot+rotation*new Vector3(0,0.25f,-8.7f);
-            Vector3 ray=(desired-pivot).normalized;float distance=Vector3.Distance(pivot,desired),safe=distance;
+            float dt=Mathf.Min(.1f,PresentationMotion.Delta);
+            float slide=GameData.SlideWeight(p.slideTime);
+            float standing=p.downed?.85f:p.crouching?1.12f:1.65f;
+            cameraHeight=PresentationMotion.Damp(cameraHeight,Mathf.Lerp(standing,.97f,slide),12,dt);
+            var pivot=target+Vector3.up*cameraHeight;
+            float pitch=Mathf.Clamp(app.CameraPitch,GameApp.MinCameraPitch,GameApp.MaxCameraPitch)+1.646f;
+            float yaw=app.CameraYaw;
+            if(!followReady || (CameraFocus-pivot).sqrMagnitude>100)
+            {
+                viewYaw=yaw;viewPitch=pitch;elevation=0;boom=8.7f;followReady=true;
+            }
+            float lookBlend=1-Mathf.Exp(-38*dt);
+            viewYaw=Mathf.LerpAngle(viewYaw,yaw,lookBlend);
+            viewPitch=Mathf.Lerp(viewPitch,pitch,lookBlend);
+            // Make room for the warden's crown below the boss bar without moving the reticle.
+            float encounter=0;
+            if(app.State.bossSpawned)
+                foreach(var enemy in app.State.enemies)
+                    if(enemy.kind==EnemyKind.Warden && enemy.hp>0)
+                        encounter=Mathf.Max(encounter,Mathf.InverseLerp(30,14,Vector3.Distance(target,enemy.position)));
+            bossFraming=PresentationMotion.Damp(bossFraming,encounter,4.2f,dt);
+            float distance=8.7f+bossFraming*2.85f;
+            elevation=OrbitClearance.Elevation(pivot,viewYaw,viewPitch,distance,elevation,dt);
+            Vector3 ray=OrbitClearance.Orbit(viewPitch+elevation,viewYaw);
+            float safe=OrbitClearance.Walls(pivot,ray,distance);
+            float soft=safe;
             foreach(var prop in WorldMap.Props)
             {
-                var center=prop.position+Vector3.up*(prop.kind==0?4.2f:0.7f)*prop.size;
-                safe=CameraClearance(pivot,ray,safe,center,(prop.kind==0?2.3f:0.95f)*prop.size);
+                if(prop.kind==2 || (prop.position-pivot).sqrMagnitude>400)continue;
+                bool tree=prop.kind==0;
+                var center=prop.position+Vector3.up*(tree?4.2f:.7f)*prop.size;
+                soft=CameraClearance(pivot,ray,soft,center,(tree?2.3f:.95f)*prop.size);
             }
-
-            foreach(var enemy in app.State.enemies)
-                safe=CameraClearance(pivot,ray,safe,enemy.position+Vector3.up*(enemy.kind==EnemyKind.Warden?2.8f:enemy.kind==EnemyKind.Brute?1.5f:0.9f),enemy.kind==EnemyKind.Warden?2.2f:enemy.kind==EnemyKind.Brute?1.15f:0.5f);
-            float lastClear=0;
-            for(int i=1;i<=48;i++)
+            foreach(var e in app.State.enemies)
             {
-                float along=safe*i/48f;var sample=pivot+ray*along;
-                if(sample.y<WorldMap.Ground(sample)+.65f||WorldTreeLayout.ContainsTrunk(sample,.25f))
-                {
-                    float lo=lastClear,hi=along;
-                    for(int j=0;j<10;j++){float mid=(lo+hi)*.5f;var q=pivot+ray*mid;if(q.y<WorldMap.Ground(q)+.65f||WorldTreeLayout.ContainsTrunk(q,.25f))hi=mid;else lo=mid;}
-                    safe=lo;break;
-                }
-                lastClear=along;
+                var body=ActorBodies.Enemy(e);
+                soft=CameraClearance(pivot,ray,soft,e.position+Vector3.up*(body.height*.55f),body.radius*1.1f);
             }
-            desired=pivot+ray*Mathf.Max(.05f,safe);
-            var nextCamera=Vector3.Lerp(Camera.transform.position,desired,1-Mathf.Exp(-Time.unscaledDeltaTime*12));
-            nextCamera.y=Mathf.Max(nextCamera.y,WorldMap.Ground(nextCamera)+.65f);
-            // Collision corrections apply immediately; never smooth through a solid root.
-            nextCamera=WorldTreeLayout.ResolveTrunk(nextCamera,.25f);
-            Camera.transform.position=nextCamera;CameraFocus=pivot;
+            safe=OrbitClearance.Landscape(pivot,ray,Mathf.Min(safe,Mathf.Max(2.6f,soft)));
+            // Retract on this frame. Only the return is eased, along the tested
+            // ray, so a fast change of direction cannot sweep the lens through walls.
+            boom=Mathf.Max(.025f,Mathf.Min(safe,PresentationMotion.Damp(boom,safe,6.5f,dt)));
+            var pos=pivot+ray*boom;
+            pos.y=Mathf.Max(pos.y,WorldMap.Ground(pos)+.655f);
+            CameraFocus=pivot;
+            Camera.transform.position=WorldTreeLayout.ResolveTrunk(pos,.25f);
             Camera.transform.LookAt(pivot);
-            if(shake>0){shake=Mathf.Max(0,shake-PresentationMotion.Delta);float t=app.State.elapsed;Camera.transform.position+=new Vector3(Mathf.Sin(t*53),Mathf.Sin(t*67+.4f),0)*shake*.12f*PresentationMotion.Intensity;}
+            if(shake>0)
+            {
+                shake=Mathf.Max(0,shake-dt);
+                float t=app.State.elapsed;
+                Camera.transform.position+=new Vector3(Mathf.Sin(t*53),Mathf.Sin(t*67+.4f),0)*shake*.10f*PresentationMotion.Intensity;
+            }
         }
         static float CameraClearance(Vector3 pivot,Vector3 direction,float distance,Vector3 center,float radius)
         {
@@ -372,11 +403,11 @@ namespace Era
             }
         }
         void RemoveAbsent(Dictionary<int,GameObject> dict)
-        {var dead=new List<int>();foreach(int id in dict.Keys)if(!seen.Contains(id))dead.Add(id);foreach(int id in dead){Destroy(dict[id]);dict.Remove(id);}}
+        {var dead=retiredIds;dead.Clear();foreach(int id in dict.Keys)if(!seen.Contains(id))dead.Add(id);foreach(int id in dead){Destroy(dict[id]);dict.Remove(id);}}
         public void ClearActors()
         {
             if(dynamicRoot!=null)foreach(Transform child in dynamicRoot)Destroy(child.gameObject);
-            feedback?.Clear();spellEffects?.Clear();effectIds.Clear();hitIds.Clear();actors.Clear();bullets.Clear();drops.Clear();loot.Clear();chests.Clear();shrines.Clear();auraRings.Clear();hazardRings.Clear();itemFields.Clear();portalVisual=null;portalAge=0;encounters=null;lastCoins=0;lastLevel=1;shake=0;
+            feedback?.Clear();spellEffects?.Clear();effectIds.Clear();hitIds.Clear();actors.Clear();bullets.Clear();drops.Clear();loot.Clear();chests.Clear();shrines.Clear();auraRings.Clear();hazardRings.Clear();itemFields.Clear();portalVisual=null;portalAge=0;encounters=null;lastCoins=0;lastLevel=1;shake=footstep=0;followReady=false;cameraHeight=1.65f;bossFraming=0;
         }
         void OnDestroy(){if(dynamicRoot!=null)Destroy(dynamicRoot.gameObject);if(previewRoot!=null)Destroy(previewRoot.gameObject);if(Camera!=null)Destroy(Camera.gameObject);v.Dispose();}
     }

@@ -10,7 +10,7 @@ namespace Era
         {
             if(App==null)return;float dt=Mathf.Max(0,Time.unscaledDeltaTime);hudMotion.Tick(dt);
             string page=App.InRun?(App.Paused?"pause":App.Inventory?"inventory":App.UpgradeSelection?"upgrades":App.State.phase.ToString()):App.Page+"/"+(App.State!=null?"lobby":"menu");
-            if(pageToken!=page){pageToken=page;pageAge=0;}else pageAge+=dt;
+            if(pageToken!=page){pageToken=page;pageAge=0;tipAlpha=0;tipText=null;tipItem=hoveredItem=-1;tooltipRequested=false;}else pageAge+=dt;
             var state=App.State;var p=App.LocalPlayer;
             if(p!=null&&state!=null)
             {
@@ -29,7 +29,7 @@ namespace Era
             if(capturing){draw();return;}
             float old=drawAlpha;var matrix=GUI.matrix;
             float eased=HudMotion.EaseOut(pageAge/.22f);drawAlpha=old*eased;
-            GUI.matrix=matrix*Matrix4x4.Translate(Vector3.up*(1-eased)*10);
+            GUI.matrix=matrix*Matrix4x4.Translate(Vector3.up*(1-eased)*14*PresentationMotion.Intensity);
             try{draw();}finally{GUI.matrix=matrix;drawAlpha=old;}
         }
         void PresentTooltip()

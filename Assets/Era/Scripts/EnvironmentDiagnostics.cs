@@ -6,7 +6,7 @@ namespace Era
     [DefaultExecutionOrder(90)]
     public sealed class EnvironmentDiagnostics:MonoBehaviour
     {
-        [Serializable]sealed class Report{public bool ok,transparentWater,depth,foliage,transparentFoliage,map,realmChange,cottages,architecture,leafPiles,threeAuras;public int streams,renderers,buildings;}
+        [Serializable]sealed class Report{public bool ok,shrinesClear,transparentWater,depth,foliage,transparentFoliage,map,realmChange,cottages,architecture,leafPiles,threeAuras;public int streams,renderers,buildings,flowers,porches;}
         readonly Report report=new Report();GameApp App=>GameApp.Instance;
         string folder;float started;int phase;Vector3 focus,offset;WorldProp tree;
         int architectureShot;
@@ -61,6 +61,12 @@ namespace Era
             if(phase==0&&age>2)
             {
                 var environment=FindAnyObjectByType<WorldEnvironment>();report.transparentWater=true;report.foliage=true;report.transparentFoliage=true;report.renderers=environment.GetComponentsInChildren<Renderer>().Length;report.architecture=CheckSettlement(environment);
+                if(environment.landscape!=null)
+                {
+                    report.flowers=environment.landscape.flowers;
+                    report.porches=environment.landscape.porches;
+                    report.shrinesClear=environment.landscape.clearShrines;
+                }
                 foreach(var renderer in environment.GetComponentsInChildren<MeshRenderer>())
                 {
                     var material=renderer.sharedMaterial;
@@ -119,7 +125,7 @@ namespace Era
             else if(phase==11&&age>25){Shot("three-aura-choices");phase++;}
             else if(phase==12&&age>26.5f)
             {
-                report.ok=report.transparentWater&&report.streams==32&&report.depth&&report.foliage&&report.transparentFoliage&&report.map&&report.realmChange&&report.renderers<800&&report.architecture&&report.cottages&&report.leafPiles&&report.threeAuras;
+                report.ok=report.flowers>1000&&report.porches>0&&report.shrinesClear&&report.transparentWater&&report.streams==32&&report.depth&&report.foliage&&report.transparentFoliage&&report.map&&report.realmChange&&report.renderers<800&&report.architecture&&report.cottages&&report.leafPiles&&report.threeAuras;
                 File.WriteAllText(Path.Combine(folder,"smoke-environment.json"),JsonUtility.ToJson(report,true));Debug.Log("ERA_ENVIRONMENT "+JsonUtility.ToJson(report));enabled=false;Application.Quit(report.ok?0:2);
             }
             if(age>48)Application.Quit(3);

@@ -19,7 +19,7 @@ namespace Era.Editor
             var sim = new Simulation(23,coop); sim.AddPlayer(0, "Искра", Hero.Ember);
             if (coop) {sim.AddPlayer(1, "Echo", Hero.Echo);sim.SetReady(0,true);sim.SetReady(1,true);}
             // A flat, unobstructed fixture beside the new solid centre landmark.
-            sim.Start(); sim.State.spawnTimer = 1000;sim.State.resourceNodes.Clear();foreach(var p in sim.State.players)p.position=WorldMap.OnGround(105+(p.id-1)*3,80);return sim;
+            sim.Start(); sim.State.spawnTimer = 1000;sim.State.resourceNodes.Clear();foreach(var p in sim.State.players)p.position=WorldMap.OnGround(105+(p.id-1)*3,74);return sim;
         }
         static void Step(Simulation sim, float seconds, Dictionary<int, InputFrame> inputs = null)
         {
@@ -30,22 +30,90 @@ namespace Era.Editor
         public static void Run()
         {
             assertions = 0;assertions+=AccessoryChecks.Run();assertions+=UpgradeChecks.Run();assertions+=CoopSessionChecks.Run(); SeededRuns();
-            Readiness();Movement();Jumping();Crouching();Traversal();Shrines();Combat();Weapons();Progression();AurasAndMilestone();Campaign();LevelPause();Economy();ChestPricesAndAuraProgress();Encounters();Cooperation();Endings();Serialization();Presentation();Localization();Network();WorldMap.SetStage(1);
+            InputsAndGeometry();Readiness();Movement();Jumping();Crouching();Traversal();Shrines();Combat();Weapons();Progression();AurasAndMilestone();Campaign();LevelPause();Economy();ChestPricesAndAuraProgress();Encounters();Cooperation();Endings();Serialization();Presentation();Localization();Network();WorldMap.SetStage(1);
             TuningAndRandomStarts();assertions+=PassiveAutumnChecks.Run();assertions+=LootBalanceChecks.Run();assertions+=ItemArtChecks.Run();assertions+=BodyCollisionChecks.Run();assertions+=MechanicFeedbackChecks.Run();assertions+=PresentationChecks.Run();assertions+=RoguelikeChecks.Run();assertions+=BalanceChecks.Run();assertions+=DifficultyChecks.Run();assertions+=BlenderCharacterChecks.Run();
             Directory.CreateDirectory("Artifacts");
             assertions+=ArcherAnimationChecks.RunPrefab(Resources.Load<GameObject>("Characters/Ember"));assertions+=ArcherMotionChecks.RunPrefab(Resources.Load<GameObject>("Characters/Ember")).assertions;
             File.WriteAllText("Artifacts/editor-checks.json", "{\"ok\":true,\"assertions\":" + assertions + "}");
             Debug.Log("ERA_CHECKS_OK " + assertions + " assertions");
         }
+        static void InputsAndGeometry()
+        {
+            var sim=New();
+            var hero=sim.State.Player(0);
+            hero.dashCooldown=hero.qCooldown=.11f;
+            var input=new InputFrame{x=1,dash=true,primary=true};
+            var frames=new Dictionary<int,InputFrame>{{0,input}};
+            sim.Step(1f/30,frames);
+            Check(hero.dashTime==0&&hero.castSerial==0,"early clicks must wait for recharge");
+            input.ConsumeEdges();
+            input.x=-1;
+            Step(sim,.14f,frames);
+            Check(hero.slideTime>0&&hero.dashDirection.x>.95f,"slide preserves the original press direction");
+            Check(hero.castSerial==1&&hero.qCooldown>7,"queued spell fires exactly once");
+            hero.qCooldown=.3f;
+            input.primary=true;
+            sim.Step(1f/30,frames);
+            input.ConsumeEdges();
+            Step(sim,.4f,frames);
+            Check(hero.castSerial==1&&hero.qCooldown==0,"long cooldown does not swallow a future action");
+            Check(!JsonUtility.ToJson(hero).Contains("\"actions\""),"buffer stays off the wire");
+
+            var buffer=new ActionWindow();
+            var tap=new InputFrame{primary=true};
+            hero.qCooldown=.124f;
+            Check(!buffer.Primary(tap,hero,1,1f/30),"last fractional tick still waits");
+            tap.ConsumeEdges();
+            for(int i=1;i<=4;i++)
+            {
+                hero.qCooldown=Mathf.Max(0,.124f-i/30f);
+                Check(buffer.Primary(tap,hero,1,1f/30)==(i==4),"buffer spans a fractional tick");
+            }
+            Check(!buffer.Primary(tap,hero,1,1f/30),"single release on the first ready tick");
+            var e=new EnemyState{kind=EnemyKind.Skeleton,attackDirection=Vector3.forward};
+            var shape=new StrikeFootprint(sim.State,e);
+            Check(!shape.Contains(Vector3.back*.21f)&&shape.Contains(Vector3.up+Vector3.forward),"strike direction on slopes");
+            Check(!shape.Contains(Vector3.right*(shape.radius+.01f)) &&
+                shape.Contains(Vector3.forward*(shape.reach+shape.radius-.01f)) &&
+                !shape.Contains(Vector3.forward*(shape.reach+shape.radius+.01f)),"blade extent and width");
+            e.attackStyle=3;
+            e.attackPosition=Vector3.right*3;
+            shape=new StrikeFootprint(sim.State,e);
+            Check(!shape.Contains(Vector3.zero)&&shape.Contains(Vector3.right*.02f),"slam locked to target point");
+            for(int stage=1;stage<=7;stage++)
+            {
+                WorldMap.SetStage(stage);
+                foreach(var centre in WorldMap.Landmarks)
+                foreach(var offset in WorldMap.PillarOffsets)
+                {
+                    var pillar=centre+offset;
+                    var edge=WorldMap.Resolve(pillar,Vector3.zero,.4f);
+                    Check((edge-pillar).sqrMagnitude>.85f&&!WorldMap.ClearLocation(pillar,.4f),"sanctuary pillars block bodies and spawning");
+                }
+                foreach(var house in WorldMap.Buildings)
+                {
+                    if(house.ruined)continue;
+                    float yaw=house.angle+180;
+                    var away=OrbitClearance.Orbit(0,house.angle);
+                    var focus=house.position+away*(house.HalfSize.y+.92f)+Vector3.up*1.52f;
+                    var distance=OrbitClearance.Building(house,focus,-away,8.7f);
+                    Check(distance>.6f&&distance<.71f,"camera stops outside rotated facade");
+                    var raised=OrbitClearance.Elevation(focus,yaw,12,8.7f,0,1f/60);
+                    Check(OrbitClearance.Building(house,focus,OrbitClearance.Orbit(12+raised,yaw),8.7f)>=3.09f,"blocked orbit finds room above eaves");
+                    Check(OrbitClearance.Building(house,focus+Vector3.up*4,-away,8.7f)==8.7f,"camera clears high ridge");
+                }
+            }
+            WorldMap.SetStage(1);
+        }
         static void Movement()
         {
             var sim = New(); var p = sim.State.Player(0);
             // The map origin is now a solid world-tree trunk; test unobstructed speed at the flat sanctuary.
-            p.position=WorldMap.OnGround(102,77);
+            p.position=WorldMap.OnGround(105,74);
             Vector3 start = p.position;
             Step(sim, 1, new Dictionary<int, InputFrame> { [0] = new InputFrame { x = 999, z = 999 } });
             float travelled = Vector3.Distance(start, p.position);
-            Check(Mathf.Abs(travelled-8.268f)<.1f, "normalized input at the new six-percent-faster speed");
+            Check(Mathf.Abs(travelled-8.268f)<.1f, "normalized input at the new six-percent-faster speed, distance "+travelled);
             p.position=WorldMap.OnGround(GameData.ArenaRadius-1,0);
             Step(sim, 1, new Dictionary<int, InputFrame> { [0] = new InputFrame { x = 1 } });
             Check(new Vector2(p.position.x, p.position.z).magnitude <= GameData.ArenaRadius + 0.01f, "arena bounds");

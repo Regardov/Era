@@ -17,8 +17,8 @@ namespace Era
         static readonly float[] Yaw = { -9, 172, -90, -44, -62, -53 };
         [Serializable] sealed class Sample
         {
-            public string hero, view;
-            public float hips, knee, leftAnkle, rightAnkle;
+            public string hero, view, lowestSurface;
+            public float hips, knee, leftAnkle, rightAnkle, clearance;
             public Vector3 size;
         }
         [Serializable] sealed class Report
@@ -68,8 +68,8 @@ namespace Era
                 var p = states[i] = new PlayerState { hero = hero, id = i + 1, chargingShrine = -1 };
                 p.weapons[0] = (int)GameData.StarterWeapon(hero);
                 var outfit = Resources.Load<HeroOutfit>("Outfits034/" + hero);
-                int added = hero == Hero.Ember ? 936 : hero == Hero.Echo ? 3774 : 980;
-                if (model.Outfitted && model.Hero == hero && outfit != null &&
+                int added = hero == Hero.Ember ? 2492 : hero == Hero.Echo ? 5214 : 1872;
+                if (model.Outfitted && model.Hero == hero && outfit != null && outfit.mesh.GetBlendShapeIndex("Blink") >= 0 &&
                     outfit.mesh.GetIndexCount(outfit.mesh.subMeshCount - 1) == 3 * added) ++report.dressed;
                 else Debug.LogError("Missing outfit on " + hero);
             }
@@ -187,16 +187,27 @@ namespace Era
             foreach (var skin in actor.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 if (!skin.enabled) continue;
+                // Normalize out the skin scale before TransformPoint. Checked
+                // against bone.localToWorldMatrix * bindpose for the archer.
+                baked.Clear();
                 skin.BakeMesh(baked, true);
+                float minimum=float.PositiveInfinity;
                 foreach (var vertex in baked.vertices)
                 {
                     Vector3 point = skin.transform.TransformPoint(vertex);
                     if (!ActorMotionMath.Finite(point) || (point - root.position).sqrMagnitude > 16) valid = false;
-                    else box.Encapsulate(point);
+                    else
+                    {
+                        if(point.y<box.min.y)sample.lowestSurface=skin.name;
+                        minimum=Mathf.Min(minimum,point.y-root.position.y);
+                        box.Encapsulate(point);
+                    }
                 }
+                if(minimum<-.04f)Debug.LogWarning($"ERA_LOW_SURFACE {sample.hero} {view} {skin.name} {minimum:F3}");
             }
             bounds.Encapsulate(box);
             sample.size = box.size;
+            sample.clearance = box.min.y - root.position.y;
             if (!valid || box.size.y < .8f) Debug.LogError("Invalid skin on " + sample.hero + " / " + view);
             var idle = report.samples[i];
             if (view == View.Crouch && sample.hips > idle.hips - .14f ||

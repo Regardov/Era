@@ -1,12 +1,12 @@
 Shader "Era/Actor Satin"
 {
-    Properties {_MainTex("Painted atlas",2D)="white"{} _Color("Tint",Color)=(1,1,1,1) _Accent("Rim hue",Color)=(.65,.75,1,1) _Lumen("Ivory and gold palette",Float)=0 _Boss("Realm clothing palette",Float)=0}
+    Properties {_MainTex("Painted atlas",2D)="white"{} _Color("Tint",Color)=(1,1,1,1) _Accent("Rim hue",Color)=(.65,.75,1,1) _Lumen("Ivory and gold palette",Float)=0 _Boss("Realm clothing palette",Float)=0 _Gloss("Smoothness",Float)=.2 _Metal("Metal",Float)=0}
     SubShader {
         Tags {"RenderType"="Opaque"}
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows
         #pragma target 3.0
-        sampler2D _MainTex;fixed4 _Color,_Accent;float _Lumen,_Boss;
+        sampler2D _MainTex;fixed4 _Color,_Accent;float _Lumen,_Boss,_Gloss,_Metal;
         struct Input {float2 uv_MainTex;float3 viewDir;};
         void surf(Input i,inout SurfaceOutputStandard o){
             float3 c=tex2D(_MainTex,i.uv_MainTex).rgb;
@@ -19,9 +19,9 @@ Shader "Era/Actor Satin"
                 c=lerp(c,float3(.70,.49,.18)*(light+.75),pink);
                 if(_Lumen>1.5)c=lerp(float3(.34,.31,.20),float3(.93,.89,.73),saturate(light*2.3));
             }
-            o.Albedo=c*_Color.rgb;o.Metallic=0;o.Smoothness=.23;
+            o.Albedo=c*_Color.rgb;o.Metallic=_Metal;o.Smoothness=_Gloss;
             float rim=pow(1-saturate(dot(normalize(i.viewDir),float3(0,0,1))),3);
-            o.Emission=_Accent.rgb*rim*.105+o.Albedo*.085;o.Occlusion=.96;o.Alpha=1;
+            o.Emission=lerp(o.Albedo,_Accent.rgb,.24)*rim*.105+o.Albedo*float3(.165,.173,.19);o.Occlusion=.96;o.Alpha=1;
         }
         ENDCG
     }

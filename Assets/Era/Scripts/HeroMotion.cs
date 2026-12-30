@@ -10,6 +10,28 @@ namespace Era
         [SerializeField]Hero heroType;
         public Hero Hero=>heroType;
         public bool Outfitted {get; private set;}
+        SkinnedMeshRenderer face;
+        int blinkIndex=-1,blinkCount;
+        float nextBlink;
+
+        internal void BindEyelids(SkinnedMeshRenderer skin)
+        {
+            face=skin;
+            blinkIndex=skin.sharedMesh.GetBlendShapeIndex("Blink");
+            nextBlink=5.1f+.67f*(int)heroType;
+        }
+
+        void LateUpdate()
+        {
+            if(blinkIndex<0||face==null)return;
+            nextBlink-=PresentationMotion.Delta;
+            if(nextBlink>0)return;
+            float age=-nextBlink;
+            // Each lid travels from its recessed rest pose through the iris plane.
+            float closing=Mathf.SmoothStep(0,1,age/.065f)*Mathf.SmoothStep(0,1,(.19f-age)/.085f);
+            face.SetBlendShapeWeight(blinkIndex,closing<=0?0:100*(.72f+.28f*closing));
+            if(age>=.19f)nextBlink=3.45f+.83f*Mathf.Sin(2.4f*++blinkCount+(int)heroType);
+        }
         public SkeletalActor skeletal;
         public ArcherAnimationDriver archer;
         public LumenAnimationDriver lumen;
@@ -42,6 +64,12 @@ namespace Era
                         mat=new Material(satin){name=src.name,color=Outfitted?outfit.Tint(src.name,src.color):src.color,mainTexture=src.mainTexture,
                             mainTextureScale=src.mainTextureScale,mainTextureOffset=src.mainTextureOffset};
                         mat.SetColor("_Accent",edge);
+                        if(src.name=="Metal accent"||src.name=="AW_bronze"||src.name.Contains("Brass"))
+                        {
+                            mat.SetFloat("_Gloss",.41f);
+                            mat.SetFloat("_Metal",.39f);
+                        }
+                        else if(src.name.Contains("leather")||src.name=="boot")mat.SetFloat("_Gloss",.31f);
                         cloth.Add(src,mat);
                     }
                     materials[i]=mat;changed=true;

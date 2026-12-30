@@ -23,13 +23,14 @@ namespace Era
             GL.TexCoord2(uv.xMin, uv.yMin); GL.Vertex3(rect.xMin, rect.yMax, 0);
             GL.End();
         }
-        float Width(string value, int size, FontStyle style)
+        float Width(string value, int size, FontStyle style,Font font)
         {
             float width = 0; foreach (char c in value) if (font.GetCharacterInfo(c, out var info, size, style)) width += info.advance;
             return width;
         }
-        public void Text(string value, Rect rect, int size, Color color, bool bold, TextAnchor align)
+        public void Text(string value, Rect rect, int size, Color color, bool bold, TextAnchor align,Font face=null)
         {
+            var font=face??this.font;
             if (string.IsNullOrEmpty(value)) return;
             var style = bold ? FontStyle.Bold : FontStyle.Normal;
             font.RequestCharactersInTexture(value, size, style);
@@ -41,7 +42,7 @@ namespace Era
             float baseline=HudTextLayout.Top(rect,block,align)+size;
             foreach (var line in lines)
             {
-                float width = Width(line, size, style);
+                float width = Width(line, size, style,font);
                 float x = rect.x + (center ? (rect.width - width) / 2 : right ? rect.width - width : 0);
                 material.mainTexture = font.material.mainTexture; material.SetFloat("_IsFont", 1); material.SetPass(0);
                 GL.Begin(GL.QUADS); GL.Color(color.linear);

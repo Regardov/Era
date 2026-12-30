@@ -1,4 +1,4 @@
-param([string]$Archive='Releases/v0.34.0/Era-Windows.zip')
+param([string]$Archive='Releases/v0.35.0/Era-Windows.zip',[string]$BuildDirectory='Builds/Windows')
 $ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $eraProject=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -17,7 +17,7 @@ try{
         $eraStream=$eraEntry.Open();$eraSha=[Security.Cryptography.SHA256]::Create()
         try{$eraHash=[BitConverter]::ToString($eraSha.ComputeHash($eraStream)).Replace('-','').ToLowerInvariant()}finally{$eraStream.Dispose();$eraSha.Dispose()}
         if($eraHash -ne $eraFile.sha256){throw "ZIP hash mismatch: $($eraFile.name)"}
-        $eraDisk=Join-Path $eraProject ('Builds/Windows/'+$eraFile.name)
+        $eraDisk=Join-Path (Join-Path $eraProject $BuildDirectory) $eraFile.name
         if((Get-FileHash -LiteralPath $eraDisk -Algorithm SHA256).Hash.ToLowerInvariant() -ne $eraHash){throw "ZIP differs from tested Player: $($eraFile.name)"}
     }
     $eraResult=@{ok=$true;version=$eraManifest.version;runtimeFiles=$eraManifest.files.Count;zipEntries=$eraZip.Entries.Count;noAuthoringLibrary=$true;zipBytes=(Get-Item -LiteralPath $Archive).Length}

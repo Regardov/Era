@@ -40,6 +40,7 @@ namespace Era
         public float hitSlide;
         public float weaponAimYaw;
         public float yaw, verticalSpeed;
+        [NonSerialized] public ActionWindow actions;
         public float jumpBuffer, coyoteTime, castTime;
         public int jumpSerial, landSerial, castSerial, castKind;
         public float hp = 100, maxHp = 100, shield;
@@ -351,14 +352,14 @@ namespace Era
             new AttributeDefinition("Critical chance","Шанс крита",true,.03f,.07f,.15f,.25f),
             new AttributeDefinition("Critical damage","Критический урон",true,.15f,.30f,.50f,.75f),
             new AttributeDefinition("Health","Здоровье",false,10,20,30,40),
-            new AttributeDefinition("Healing","ХП / лечение",true,.08f,.16f,.28f,.40f),
-            new AttributeDefinition("Health regeneration","Реген HP",false,.25f,.5f,1,2),
+            new AttributeDefinition("Healing","Лечение",true,.08f,.16f,.28f,.40f),
+            new AttributeDefinition("Health regeneration","Регенерация",false,.25f,.5f,1,2),
             new AttributeDefinition("Shield","Щит",false,15,30,50,80),
             new AttributeDefinition("Armor","Броня",true,.04f,.08f,.14f,.22f),
             new AttributeDefinition("Lifesteal","Вампиризм",true,.015f,.03f,.06f,.10f),
             new AttributeDefinition("Movement speed","Скорость",true,.04f,.08f,.14f,.22f),
             new AttributeDefinition("Evasion","Уклонение",true,.03f,.06f,.10f,.16f),
-            new AttributeDefinition("Cooldown reduction","Снижение КД",true,.05f,.10f,.18f,.28f),
+            new AttributeDefinition("Recharge speed","Перезарядка",true,.05f,.10f,.18f,.28f),
             new AttributeDefinition("Range","Дальность",false,1,2,4,6),
             new AttributeDefinition("Area","Радиус",true,.05f,.10f,.20f,.35f),
             new AttributeDefinition("Projectile count","Кол-во снарядов",false,1,1,2,3),

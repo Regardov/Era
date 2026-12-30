@@ -6,43 +6,64 @@ Shader "Era/Realm Terrain"
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows
         #pragma target 3.0
-        sampler2D _MainTex,_StoneTex;fixed4 _Color;float _RealmStage;
+        sampler2D _MainTex,_StoneTex,_EraGroundMarks,_EraFieldBrush;
+        fixed4 _Color;float _RealmStage;
+        half4 _FieldTone,_FieldShadow,_FieldSun,_PathTone;
         struct Input {float3 worldPos;float3 worldNormal;};
-        float3 Pebbles(float2 p)
+
+        void surf(Input i,inout SurfaceOutputStandard o)
         {
-            p=p*4.3+float2(sin(p.y*2),cos(p.x*2.4))*.24;
-            float2 cell=floor(p),f=frac(p);float nearest=10,second=10,variation=0;
-            [unroll]for(int y=-1;y<=1;y++)[unroll]for(int x=-1;x<=1;x++)
-            {
-                float2 g=float2(x,y),key=cell+g;
-                float2 random=frac(sin(float2(dot(key,float2(127.1,311.7)),dot(key,float2(269.5,183.3))))*43758.5453);
-                float distance=length(g+.22+random*.56-f);
-                if(distance<nearest){second=nearest;nearest=distance;variation=random.x;}else second=min(second,distance);
-            }
-            float grout=smoothstep(.015,.095,second-nearest);
-            float shade=.70+.30*(1-saturate(nearest));
-            float3 stone=lerp(float3(.17,.23,.22),float3(.39,.39,.30),variation)*shade;
-            return lerp(float3(.10,.15,.13),stone,grout);
-        }
-        void surf(Input i,inout SurfaceOutputStandard o){
-            float2 p=i.worldPos.xz;float3 meadow=tex2D(_MainTex,p*.19).rgb;
-            float3 stone=tex2D(_StoneTex,p*.13).rgb;
-            float slope=saturate((.98-i.worldNormal.y)*3.3);
-            float road=1-smoothstep(1.1,2.1,abs(p.y-sin(p.x*.026)*8));
-            float mottling=.96+sin(p.x*.17+sin(p.y*.21))*.06+sin(p.x*.045+p.y*.038)*.09;
-            meadow=lerp(float3(.80,.80,.80),meadow,.22);stone=lerp(float3(.76,.76,.76),stone,.28);
-            float3 ground=_Color.rgb*meadow*mottling;
-            ground=lerp(ground,float3(.43,.37,.27)*stone,road*.82);
-            o.Albedo=lerp(ground,stone*float3(.46,.48,.45),slope*.8);
+            float2 p=i.worldPos.xz;
+            // Blend two brush sizes and working angles. Packed strokes are
+            // prefiltered so the meadow settles into broad shapes at distance.
+            float2 rotated=float2(.8*p.x+.6*p.y,.8*p.y-.6*p.x);
+            half4 brush=tex2D(_EraFieldBrush,p*.186);
+            half4 wash=tex2D(_EraFieldBrush,rotated*.029);
+            half4 stain=tex2D(_EraFieldBrush,p*.011+float2(.18,.47));
+            half3 contact=tex2D(_EraGroundMarks,p/640+.5).rgb;
+            half3 detail=tex2D(_MainTex,rotated*.214).rgb;
+            half3 rock=tex2D(_StoneTex,p*.167).rgb;
+            half stoneLight=dot(rock,half3(.24,.56,.20));
+            half luma=dot(detail,half3(.28,.55,.17));
+            half slope=saturate((.985-i.worldNormal.y)*3.95);
+            half grassLight=saturate(.49+(wash.g-.5)*.81+(stain.g-.5)*.75+(brush.g-.5)*.27);
+            half3 field=lerp(_FieldShadow.rgb,_FieldTone.rgb,smoothstep(.04,.69,grassLight));
+            field=lerp(field,_FieldSun.rgb,smoothstep(.55,.95,grassLight)*.64);
+            // Grazing light over the shorter, trampled grass.
+            field*=.84+.23*luma+.52*(brush.r-.45)+.23*(wash.a-.45);
+            field*=1-.14*wash.b;
+
+            float roadDistance=abs(p.y-sin(p.x*.026)*8);
+            float edge=roadDistance+(wash.g-.5)*.93+(brush.g-.5)*.44;
+            half lane=1-smoothstep(1.02,2.24,edge);
+            half track=1-smoothstep(.04,.32,abs(edge-.72));
+            half chips=brush.b*1.6;
+            half3 path=_PathTone.rgb*(.84+.27*stoneLight+.20*(wash.r-.5)-track*.125);
+            path=lerp(path,path*half3(.83,.88,.92)+.062,saturate(chips));
+            half3 ground=lerp(field,path,saturate(max(lane*.94,contact.b*(.85+.22*brush.g))));
+            half3 outcrop=lerp(_FieldShadow.rgb,half3(.21,.22,.20),.77)*(.67+stoneLight*.9);
+            ground=lerp(ground,outcrop,slope*.74);
+
             float river0=48+sin(p.y*.019+_RealmStage*.3)*16+sin(p.y*.043)*4;
             float river1=-96+sin(p.y*.016-_RealmStage*.5)*21;
             float width=sin(p.y*.027+_RealmStage)*.35;
-            float bankDistance=min(abs(p.x-river0)-(3.2+width),abs(p.x-river1)-(2.1+width));
-            float riverbed=1-smoothstep(-.2,1.1,bankDistance);
-            [branch]if(riverbed>.001)o.Albedo=lerp(o.Albedo,Pebbles(p),riverbed*.96);
-            float caustic=pow(saturate(1-abs(sin(p.x*4+sin(p.y*3+_Time.y*.65))+sin(p.y*4.7-_Time.y*.8))*.75),9);
-            o.Emission=float3(.025,.045,.035)*caustic*riverbed*saturate(-bankDistance*2);
-            o.Smoothness=.06;o.Metallic=0;o.Occlusion=.94;o.Alpha=1;
+            float bank=min(abs(p.x-river0)-3.2,abs(p.x-river1)-2.1)-width;
+            half bed=1-smoothstep(-.28,1.53,bank+(brush.g-.5)*.79);
+            half wet=1-smoothstep(-.15,.42,bank);
+            half3 shingle=lerp(_PathTone.rgb*half3(.71,.81,.95),half3(.092,.16,.15),wet);
+            shingle*=.70+stoneLight*.51+chips*.36+.44*wash.b;
+            ground=lerp(ground,shingle,bed);
+            // A broad contact tint ties tree roots, mossy rocks and doorsteps
+            // to the ground even outside the directional shadow cascades.
+            o.Albedo=ground*lerp(half3(1,1,1),half3(.56,.64,.65),contact.g);
+            o.Emission=o.Albedo*.041;
+            [branch]if(wet>.01)
+            {
+                float ripple=abs(sin(p.x*4+sin(p.y*3+_Time.y*.65))+sin(p.y*4.7-_Time.y*.8));
+                o.Emission+=half3(.032,.068,.054)*pow(saturate(1-ripple*.78),8)*wet;
+            }
+            o.Smoothness=lerp(.075,.21,wet);o.Metallic=0;
+            o.Occlusion=.98-contact.g*.32;o.Alpha=1;
         }
         ENDCG
     }

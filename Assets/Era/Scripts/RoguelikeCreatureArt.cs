@@ -69,7 +69,7 @@ namespace Era
             Color gel=acid?new Color(.58f,.69f,.13f):new Color(.17f,.56f,.47f);
             v.Facet("Faceted gel dome",m.body,new Vector3(0,.55f,0),new Vector3(.8f,.65f,.72f),gel,20,12);
             for(int n=0;n<7;n++){float a=n*Mathf.PI*2/7;v.Facet("Gel lobe",m.body,new Vector3(Mathf.Cos(a)*.53f,.2f,Mathf.Sin(a)*.5f),new Vector3(.32f,.22f,.29f),gel*.9f,12,6);}
-            v.Facet("Suspended nucleus",m.body,new Vector3(0,.65f,.53f),new Vector3(.24f,.21f,.12f),acid?Leather:Glow,12,7);Eyes(v,m.body,.77f,.59f,.23f,Glow);
+            v.Facet("Suspended nucleus",m.body,new Vector3(0,.65f,.53f),new Vector3(.24f,.21f,.12f),acid?Leather:Glow,12,7);Eyes(v,m.body,.77f,.654f,.23f,Glow);
             for(int n=0;n<9;n++)v.Facet("Visible gel bubble",m.body,new Vector3(Mathf.Sin(n*2.4f)*.51f,.4f+(n%3)*.19f,Mathf.Cos(n*2.4f)*.49f),Vector3.one*(.045f+(n%2)*.035f),gel*1.2f,8,4);
             if(acid)for(int n=0;n<5;n++)v.Cone("Acid crystal",m.body,new Vector3(Mathf.Sin(n*2.4f)*.48f,.92f,Mathf.Cos(n*2.4f)*.35f),.09f,.32f,gel*.65f,5);
         }
@@ -111,15 +111,40 @@ namespace Era
             for(int side=-1;side<=1;side+=2)
             {
                 var wing=Joint(v,m,"Wing / "+side,new Vector3(side*.22f,1.4f,-.1f));
-                var vertices=new System.Collections.Generic.List<Vector3>();var triangles=new System.Collections.Generic.List<int>();
-                Vector3 center=new Vector3(side*.65f,-.05f,-.12f)*scale;
-                for(int n=0;n<12;n++)
+                const int spans=11;
+                var vertices=new Vector3[spans*12];
+                var triangles=new int[vertices.Length];
+                var anchor=new Vector3(side*.65f,-.05f,-.12f)*scale;
+                for(int n=0;n<=spans;n++)
                 {
-                    float t=n/11f;Vector3 a=new Vector3(side*(.2f+t*1.5f),Mathf.Sin(t*Mathf.PI)*.5f,-t*.35f)*scale,b=new Vector3(side*(.2f+t*1.5f),-.65f+Mathf.Sin(t*Mathf.PI*3)*.12f,-t*.45f)*scale;
-                    Segment(v,wing,"Wing finger",center,a,.022f,color*.75f);
-                    if(n<11){int at=vertices.Count;float next=(n+1)/11f;var c=new Vector3(side*(.2f+next*1.5f),-.65f+Mathf.Sin(next*Mathf.PI*3)*.12f,-next*.45f)*scale;vertices.AddRange(new[]{center,b,c,c,b,center});triangles.AddRange(new[]{at,at+1,at+2,at+3,at+4,at+5});}
+                    float t=n/(float)spans;
+                    float x=side*(.2f+t*1.5f);
+                    var top=new Vector3(x,Mathf.Sin(t*Mathf.PI)*.5f,-t*.35f)*scale;
+                    var hem=new Vector3(x,-.65f+Mathf.Sin(t*Mathf.PI*3)*.12f,-t*.45f)*scale;
+                    Segment(v,wing,"Wing finger",anchor,top,.022f,color*.75f);
+                    if(n>0)
+                    {
+                        int start=(n-1)*12;
+                        vertices[start+2]=vertices[start+4]=hem;
+                        vertices[start+5]=top;
+                        // Separate back faces retain faceted normals under both lights.
+                        for(int k=0;k<6;k++)vertices[start+11-k]=vertices[start+k];
+                    }
+                    if(n<spans)
+                    {
+                        int start=n*12;
+                        vertices[start]=vertices[start+3]=top;
+                        vertices[start+1]=hem;
+                    }
                 }
-                var mesh=new Mesh{name="Faceted wing membrane"};mesh.SetVertices(vertices);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();var go=new GameObject("Wing membrane");go.transform.SetParent(wing,false);go.AddComponent<MeshFilter>().sharedMesh=mesh;go.AddComponent<MeshRenderer>().sharedMaterial=v.Material(color);
+                for(int j=0;j<triangles.Length;j++)triangles[j]=j;
+                var mesh=new Mesh{name="Faceted wing membrane",vertices=vertices,triangles=triangles};
+                mesh.RecalculateNormals();
+                var go=new GameObject("Wing membrane");
+                go.transform.SetParent(wing,false);
+                if(Application.isPlaying)go.AddComponent<OwnedVisualResource>().mesh=mesh;
+                go.AddComponent<MeshFilter>().sharedMesh=mesh;
+                go.AddComponent<MeshRenderer>().sharedMaterial=v.Material(color);
             }
         }
         static void Bat(VisualFactory v,CreatureMotion m)

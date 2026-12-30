@@ -3,6 +3,8 @@ from pathlib import Path
 from mathutils import Vector
 DEST=Path(__file__).resolve().parent
 ROOT=DEST.parents[2]
+sys.path.insert(0,str(DEST))
+from brocade import finish
 SOURCES={
     "Ember": "Archer/Archer_Animated.blend",
     "Echo": "Echo/ReleaseV29/Echo_Refined.blend",
@@ -145,6 +147,8 @@ def tailoring(part):
     if part.startswith(('Sash / hanging','Robe / ivory seam')):return 'sash'
     if part.startswith(('Sleeve /','Leg /','Boot /','Torso /','Shoulder /','Coat /')):return 'cloth'
     if part.startswith('Face / nose'):return 'nose'
+    if part.startswith('Face / mouth'):return 'lip'
+    if part.startswith(('Eye /','Brow /')):return 'socket'
     return ''
 
 def tailor(obj):
@@ -159,7 +163,11 @@ def tailor(obj):
         if op=='sash':
             p.z=1.04+(p.z-1.04)*.55
             p.y-=.036
-        if op=='nose':p.y=-.126+(p.y+.126)*.65
+        if op=='nose':
+            p.y=-.113+(p.y+.126)*.47
+            p.z=1.914+(p.z-1.931)*.72
+        if op=='lip':p.y+=.013
+        if op=='socket':p.y+=.035
         v.co=inv@p
 
 def echo():
@@ -256,7 +264,7 @@ def palette(name):
           'leather':'8B5637','boot':'412F2B','pants':'2A3841','hair':'DCBA77','hairLight':'EFD19A',
           'Metal accent':'C29B60','skin':'DEAB83','linen':'D1BB92','wood':'B87B43','iris':'338367'}
     if name=='Lumen':
-        out={'AW_amber':'BA6C37','AW_bronze':'A8703A','AW_brown':'623A2A','AW_charcoal':'302937',
+        out={'AW_skin':'D29879','AW_amber':'BA6C37','AW_bronze':'A8703A','AW_brown':'623A2A','AW_charcoal':'302937',
             'AW_fold':'A25335','AW_inner':'4D2B3C','AW_leather':'603938','AW_leatherEdge':'B67848',
             'AW_ivory':'EFE1C3','AW_light':'F4E6CF','AW_honey':'DA9751','AW_ochre':'C08A54',
             'AW_sand':'DABB87','AW_hair':'362633','AW_hairPlane':'593745'}
@@ -264,7 +272,8 @@ def palette(name):
             out['AW_Pixel%02d'%i]=col
         return out
     return {}
-echo_dyes=[('Leg /','393339'),('Torso /','21545B'),('Sleeve /','316768'),('Shoulder / layered','407D75'),
+echo_dyes=[('Face / planar','C78C66'),('Neck / weighted','C78C66'),('Finger ','C78C66'),
+    ('Thumb ','C78C66'),('Ear /','BE7D57'),('Leg /','393339'),('Torso /','21545B'),('Sleeve /','316768'),('Shoulder / layered','407D75'),
     ('Robe / broad','266060'),('Coat /','1D424F'),('Sash / hanging','9A4435'),
     ('Robe / diagonal','E1CAA2'),('Robe / raised','AC803E'),('Hand wraps','D6BC99'),
     ('Robe / brown','AE8146'),('Robe / ivory','C29050'),('Boot / pointed','376B68'),
@@ -317,6 +326,7 @@ if __name__=='__main__':
                 for m in obj.data.materials:
                     if m and m.name in colours:paint(m,colours[m.name])
         {'Ember':ember,'Echo':echo,'Lumen':lumen}[name]()
+        finish(name,globals())
         bpy.context.view_layer.update()
         assert base=={b.name:b.matrix_local for b in rig.data.bones}
         result=mesh_report(rig,new)

@@ -13,6 +13,8 @@ namespace Era
         Leg left,right;
         int previousLand=-1;
         float landing,fallSpeed;
+        float phase,focus,release,idle;
+        int previousCast=-1;
         struct Leg
         {
             public Transform thigh,knee,foot;
@@ -73,12 +75,16 @@ namespace Era
             // knee on ascent, then reach for the ground again on descent.
             float air=player.grounded||player.dashTime>0?0:
                 Mathf.SmoothStep(0,1,(10.8f-player.verticalSpeed)/3.2f)*Mathf.SmoothStep(0,1,(player.verticalSpeed+11)/8);
+            Expression(player,dt,upperWeight,slide);
             float planted=Mathf.Max(crouch,impact);
             if(Mathf.Max(Mathf.Max(planted,slide),air)<.001f)return;
             left.Capture(root);right.Capture(root);
             var pelvis=root.InverseTransformPoint(hero.hips.position);
             pelvis+=new Vector3(0,-.315f,-.115f)*crouch+new Vector3(0,-.105f,-.035f)*(impact*(1-crouch));
-            pelvis=Vector3.Lerp(pelvis,new Vector3(-left.side*.045f,.43f,-.115f),slide);
+            // The coats have different lengths below the seat. Set clearance
+            // before leg IK so the trailing foot stays planted in either outfit.
+            float seat=hero.skeletal!=null?.534f:hero.archer!=null?.494f:.43f;
+            pelvis=Vector3.Lerp(pelvis,new Vector3(-left.side*.045f,seat,-.115f),slide);
             hero.hips.position=root.TransformPoint(pelvis);
 
             float free=1-Mathf.Clamp01(upperWeight);
@@ -92,12 +98,39 @@ namespace Era
             Solve(right,false,crouch,impact,slide,air);
         }
 
+        // Layer the breath and glance over sampled transforms only. Preserve
+        // the spine when a weapon or authored spell needs the shoulders.
+        void Expression(PlayerState player,float dt,float upperWeight,float slide)
+        {
+            if(hero.head==null)return;
+            float seed=(int)player.hero*1.72f;
+            phase=Mathf.Repeat(phase+Mathf.Max(0,dt)*(1.65f+.09f*(int)player.hero),Mathf.PI*32);
+            bool ritual=player.chargingShrine>=0;
+            float free=1-Mathf.Clamp01(upperWeight+8*player.weaponPoseTime);
+            float calm=player.grounded&&!ritual?1-Mathf.Clamp01(player.velocity.magnitude/2.5f):0;
+            idle=PresentationMotion.Damp(idle,calm,6,dt);
+            focus=PresentationMotion.Damp(focus,ritual?1:0,7,dt);
+            if(previousCast>=0&&previousCast!=player.castSerial)release=.32f;
+            previousCast=player.castSerial;
+            release=Mathf.Max(0,release-dt);
+            float recoil=Mathf.SmoothStep(0,1,(.32f-release)/.075f)*Mathf.SmoothStep(0,1,release/.245f);
+            float resting=idle*free*(1-slide)*(1-Mathf.Clamp01(8*player.castTime));
+            float breath=Mathf.Sin(phase+seed)*resting;
+            float glance=Mathf.Sin(.5f*phase+seed)*Mathf.SmoothStep(.0f,1,Mathf.Sin(.3125f*phase))*resting;
+            float incline=breath*1.35f+focus*4*free;
+            hero.spine.rotation=Quaternion.AngleAxis(incline,root.right)*hero.spine.rotation;
+            float pitch=-.66f*incline+4.5f*focus-3.85f*recoil;
+            hero.head.rotation=Quaternion.AngleAxis(pitch,root.right)*Quaternion.AngleAxis(6.5f*glance,root.up)*hero.head.rotation;
+        }
+
         void Balance(Transform arm,Transform hand,float side,bool lead,float slide,float air)
         {
             if(arm==null||hand==null)return;
             var vector=hand.position-arm.position;
             if(vector.sqrMagnitude<.001f)return;
-            var target=root.TransformDirection(new Vector3(side*.58f,-.82f,lead?-.6f:.55f));
+            var target=hero.archer!=null&&lead
+                ? root.TransformDirection(new Vector3(side*.83f,-.23f,-.6f))
+                : root.TransformDirection(new Vector3(side*.58f,-.82f,lead?-.6f:.55f));
             var swing=Quaternion.AngleAxis((lead?12:-14)*air,root.right);
             arm.rotation=Quaternion.Slerp(swing,Quaternion.FromToRotation(vector,target),slide*.86f)*arm.rotation;
         }

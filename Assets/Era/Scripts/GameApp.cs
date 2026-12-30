@@ -100,6 +100,7 @@ namespace Era
         {
             var args=Environment.GetCommandLineArgs();
             if(Automated&&Array.IndexOf(args,"--smoke-bestiary")>=0){gameObject.AddComponent<BestiaryDiagnostics>();return;}
+            if(Automated&&Array.IndexOf(args,"--smoke-craft")>=0){gameObject.AddComponent<CraftDiagnostics>();return;}
             if(Automated&&Array.IndexOf(args,"--smoke-tailoring")>=0){gameObject.AddComponent<OutfitDiagnostics>();return;}
             if(Automated&&Array.IndexOf(args,"--smoke-grove")>=0){gameObject.AddComponent<GroveDiagnostics>();return;}
             if(Automated&&Array.IndexOf(args,"--smoke-update29")>=0){gameObject.AddComponent<Update29Diagnostics>();return;}
@@ -189,6 +190,7 @@ namespace Era
             bool capture=CapturingMouse&&!Automated;
             Cursor.lockState=capture?CursorLockMode.Locked:CursorLockMode.None;Cursor.visible=!capture;
             if(!Automated)ReadInput(running);
+            if((Paused||Inventory||UpgradeSelection)&&LocalPlayer!=null)LocalPlayer.actions=default;
             if(IsHost && Simulation!=null && !(Paused&&!Online))
             {
                 accumulator+=Mathf.Min(Time.unscaledDeltaTime,0.15f);inputs[0]=local;

@@ -288,7 +288,8 @@ for role,cloth,band in [('Brute','85563B',bronze),('Ogre','624239',brass),('Ogre
                 x=.15+.116*n
                 o.spine((s*x,1.792,.42-n*.042),
                         (s*(x+.045),1.348+n*.111,.561-n*.047),.075,.012,ash,6)
-            o.cut((s*.26,2.43,.176),(s*.448,2.823,.059),.096,forest,olive,.07)
+            o.spine((s*.12,2.24,.135),(s*.315,2.605,.124),.033,.014,brass,7)
+            o.cut((s*.175,2.321,.14),(s*.448,2.823,.059),.096,forest,olive,.07)
         o.brooch(0,1.546,.513,.156,'76D1B6')
         o.brooch(0,2.413,.423,.127,'76D1B6')
 
@@ -432,6 +433,102 @@ for index,(cloth,edge,jewel) in enumerate([
             h.cut((s*.307,.234,.089),(s*(.498+.032*index),.737-.047*index,-.089),
                    .122,cloth,edge,.131)
             h.cut((s*.307,.296,.055),(s*.441,-.017,.249),.098,edge,cloth,.078)
+
+# Tailored travelling kit. Design landmarks are expressed in the moving
+# joint, so sabatons lift with the toe and the club keeps the strike arc.
+def forge_details():
+    for role in ('Skeleton','SkeletonArcher','Revenant'):
+        plain=role=='Skeleton'
+        colour=slate if role=='Revenant' else ('604331' if plain else '354D45')
+        body=next(p for p in pieces if p.role==role and p.bone=='body')
+        for s in sides:
+            l=Socket(role,'Leg / '+str(s),(s*.18,.83,0))
+            l.form(0,.068,[(-.799,.083,.167),(-.773,.102,.193),
+                           (-.718,.096,.18),(-.671,.081,.099,0,-.061)],
+                   colour,8,{0:dark,2:bronze})
+            l.form(0,.013,[(-.715,.081,.089),(-.666,.088,.083),
+                           (-.502,.092,.096),(-.473,.094,.093)],hide,8,{0:bronze,2:bronze})
+            l.ridge([(-.086,-.416,.11),(-.051,-.622,.114),(0,-.682,.122),
+                     (.069,-.574,.12),(.09,-.419,.106),(0,-.362,.156)],
+                    .062,colour,bronze if plain else brass)
+            if role!='Revenant':
+                # The fluted breast leaves the ribs visible through the centre.
+                body.ridge([(s*.27,1.412,.138),(s*.078,1.318,.214),
+                            (s*.087,1.202,.202),(s*.21,1.097,.162),
+                            (s*.285,1.224,.134)],.084,colour,bronze)
+                body.cut((s*.16,1.851,.155),(s*.225,1.609,.094),.058,colour,brass,.046)
+            for k in range(3):
+                body.spine((s*(.064+.071*k),.897,.197-.011*k),
+                           (s*(.064+.071*k),.897,.219-.011*k),.014,.012,brass,6)
+        if role=='Revenant':
+            body.cut((0,1.926,.194),(0,2.236,-.14),.115,'612D35',red,.157)
+            body.cut((0,1.961,.183),(0,2.376,-.263),.08,red,clay,.081)
+        if role=='SkeletonArcher':
+            for n in range(4):
+                x=-.224-.047*n
+                body.spine((-.054,1.103,-.187),(x,1.844+.032*n,-.321),.009,.008,hide,5)
+                body.cut((x+.028,1.72+.032*n,-.301),(x-.013,1.885+.032*n,-.327),.025,olive,ash,.013)
+
+    for role in ('Brute','Ogre','OgreShaman'):
+        warden=role=='OgreShaman'
+        metal=brass if warden else bronze
+        coat=forest if warden else '553835' if role=='Brute' else slate
+        o=next(p for p in pieces if p.role==role and p.bone=='body')
+        # Hewn nose, arching brows, an interrupted lip between the tusks.
+        skin='77854D' if warden else '827241'
+        o.form(0,.388,[(1.989,.105,.065),(2.025,.127,.106),
+                       (2.083,.081,.078),(2.194,.036,.027)],skin,8,{0:'544631'})
+        o.spine((-.163,1.942,.464),(.16,1.942,.464),.014,.016,'382B26',6)
+        for s in sides:
+            o.cut((s*.037,2.143,.399),(s*.306,2.228,.294),.05,'3A3326',hide,.031)
+            o.spine((s*.049,2.023,.473),(s*.075,2.027,.478),.017,.014,'382B26',6)
+            o.cut((s*.191,1.946,.417),(s*.282,1.66,.443),.121,coat,metal,.078)
+            o.spine((s*.201,1.887,.392),(s*.204,1.928,.392),.073,.063,metal,8)
+            l=Socket(role,'Leg / '+str(s),(s*.32,.72,0))
+            l.form(0,.159,[(-.728,.239,.358),(-.685,.282,.39),(-.577,.284,.39),
+                           (-.513,.272,.375),(-.414,.219,.225,0,-.094)],
+                   '55382C',10,{0:dark,2:bronze})
+            l.form(0,.035,[(-.5,.216,.224),(-.441,.259,.26),
+                           (-.274,.25,.259),(-.215,.264,.258)],coat,8,{0:hide,2:metal})
+            l.ridge([(-.203,-.279,.196),(0,-.49,.288),(.203,-.279,.196),
+                     (.148,-.145,.24),(0,-.099,.248),(-.148,-.145,.24)],.128,coat,metal)
+            l.brooch(0,-.256,.295,.052,mint if warden else slate,metal)
+            for i in range(3):
+                o.spine((s*(.211+.129*i),.954,.511-.026*i),
+                        (s*(.211+.129*i),.954,.544-.026*i),.026,.018,metal,7)
+        if warden:
+            for n in range(-2,3):
+                o.cut((.096*n,1.94,.399),(.118*n,1.482+abs(n)*.116,.507),.109,
+                      ['423739','664B39','473335'][abs(n)],bronze,.091)
+        else:
+            arm=next(p for p in pieces if p.role==role and p.bone=='Arm / 1')
+            arm.form(.23,.16,[(-.275,.194,.201),(-.212,.27,.25),(-.17,.304,.278),
+                            (.043,.376,.326),(.109,.38,.34),(.337,.389,.325),(.397,.367,.311),
+                            (.547,.267,.24),(.604,.156,.198)],slate,8,{1:brass,3:bronze,5:bronze,7:steel})
+            for k in range(8):
+                a=pi*k/4
+                x,z=math.sin(a),math.cos(a)
+                arm.spine((.23+.32*x,.225,.16+.291*z),
+                          (.23+.446*x,.231,.16+.388*z),.058,.026,brass,6)
+
+    for piece in pieces:
+        if piece.bone!='spine' or not piece.role.startswith('Stage'):continue
+        n=int(piece.role[5:])-1
+        tint=[forest,'7B3D2D','37596F',slate,'663753','364568','392843'][n]
+        piping=[brass,bronze,silver,'C47447','B18581',silver,gold][n]
+        # A separate tail profile and shoulder train for each realm.
+        for s in sides:
+            for k in range(3):
+                low=-.37-.084*k-.10*(n%3)
+                piece.ridge([(s*(.08+.107*k),.297,-.21),
+                             (s*(.23+.128*k),.307,-.16),
+                             (s*(.452+.129*k),low+.128,-.345),
+                             (s*(.27+.11*k),low,-.425)],.056,tint,piping)
+            piece.cut((s*.073,.034,.261),(s*.227,-.318,.291),.088,tint,piping,.051)
+            for k in range(3):
+                x=s*(.143+k*.074)
+                piece.spine((x,.212+k*.044,.258),(x,.219+k*.044,.323-.013*k),.018,.014,piping,7)
+forge_details()
 
 def bake():
     objects=[piece.build() for piece in pieces]

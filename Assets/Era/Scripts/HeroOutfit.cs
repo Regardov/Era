@@ -25,13 +25,14 @@ namespace Era
             foreach (var skin in hero.GetComponentsInChildren<SkinnedMeshRenderer>(true))
             {
                 if (skin.name != rendererName) continue;
-                if (skin.sharedMesh == mesh) return true;
+                if (skin.sharedMesh == mesh) { hero.BindEyelids(skin); return true; }
                 var materials = skin.sharedMaterials;
                 if (materials.Length + 1 != mesh.subMeshCount || skin.bones.Length != mesh.bindposes.Length)
                     break;
                 Array.Resize(ref materials, materials.Length + 1);
                 materials[materials.Length - 1] = trim;
                 skin.sharedMesh = mesh;
+                hero.BindEyelids(skin);
                 skin.sharedMaterials = materials;
                 var bone = skin.rootBone != null ? skin.rootBone : skin.transform;
                 var bounds = skin.localBounds;

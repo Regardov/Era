@@ -66,9 +66,35 @@ namespace Era
         {for(int river=0;river<2;river++)if(Mathf.Abs(x-RiverCenter(z,river))<RiverWidth(z,river)+margin)return true;return false;}
         public static float Ground(Vector3 position) => Height(position.x, position.z);
         public static Vector3 OnGround(float x, float z) => new Vector3(x, Height(x,z), z);
+        // The three stone uprights in the exported sanctuary are 120 degrees apart.
+        // Leave the central mosaic open for movement.
+        public const float ColumnRadius=.53f;
+        public static readonly Vector3[] PillarOffsets={
+            new Vector3(2.94f,0,0),new Vector3(-1.47f,0,2.5461f),new Vector3(-1.47f,0,-2.5461f)
+        };
+        static Vector3 ResolveSanctuary(Vector3 p,float radius)
+        {
+            float clearance=ColumnRadius+radius;
+            foreach(var centre in Landmarks)
+            {
+                float dx=p.x-centre.x,dz=p.z-centre.z;
+                float limit=2.94f+clearance;
+                if(dx*dx+dz*dz>limit*limit)continue;
+                foreach(var axis in PillarOffsets)
+                {
+                    float x=dx-axis.x,z=dz-axis.z,sq=x*x+z*z;
+                    if(sq>=clearance*clearance)continue;
+                    if(sq<.000001f){x=1;z=0;sq=1;}
+                    float k=clearance/Mathf.Sqrt(sq);
+                    dx=axis.x+x*k;dz=axis.z+z*k;
+                    p.x=centre.x+dx;p.z=centre.z+dz;
+                }
+            }
+            return p;
+        }
         public static bool ClearLocation(Vector3 point,float clearance)
         {
-            if(WorldTreeLayout.ContainsTrunk(point,clearance))return false;
+            if(WorldTreeLayout.ContainsTrunk(point,clearance)||(ResolveSanctuary(point,clearance)-point).sqrMagnitude>.000001f)return false;
             if(new Vector2(point.x,point.z).magnitude>GameData.ArenaRadius-clearance-8||InWater(point.x,point.z,clearance))return false;
             foreach(var building in Buildings)if(BuildingContains(building,point,clearance))return false;
             foreach(var prop in Props)
@@ -155,9 +181,11 @@ namespace Era
             next.x=planar.x; next.z=planar.y;
             for (int pass=0; pass<2; pass++)
             {
-            next=WorldTreeLayout.ResolveTrunk(next,radius);
+            next=ResolveSanctuary(WorldTreeLayout.ResolveTrunk(next,radius),radius);
             foreach(var building in Buildings)
             {
+                float bound=4.4f*building.size+radius;
+                if(Mathf.Abs(next.x-building.position.x)>bound||Mathf.Abs(next.z-building.position.z)>bound)continue;
                 var inverse=Quaternion.Euler(0,-building.angle,0);var local=inverse*(next-building.position);var half=building.HalfSize+Vector2.one*radius;
                 if(Mathf.Abs(local.x)>=half.x||Mathf.Abs(local.z)>=half.y)continue;
                 if(actorFeet>=building.PlatformTop(next)-.035f)continue;
@@ -187,7 +215,8 @@ namespace Era
             float support=Ground(point);
             foreach(var building in Buildings)
             {
-                if(!BuildingContains(building,point,0))continue;
+                float bound=4.4f*building.size;
+                if(Mathf.Abs(point.x-building.position.x)>bound||Mathf.Abs(point.z-building.position.z)>bound||!BuildingContains(building,point,0))continue;
                 float top=building.PlatformTop(point);
                 if(top>support&&previousFeet>=top-.16f)support=top;
             }

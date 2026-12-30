@@ -69,8 +69,9 @@ namespace Era
                     // Rest the elbows beside the coat. Fade the correction out for casting and locomotion.
                     float free=p.chargingShrine>=0?0:1-Mathf.Clamp01(10*Mathf.Max(p.weaponPoseTime,p.castTime,p.dashTime));
                     float rest=free*(1-Mathf.Clamp01(p.velocity.magnitude/4))*(p.grounded?1:0);
-                    RelaxArm(stanceBones[2],rest);
-                    RelaxArm(stanceBones[3],rest);
+                    elbowEase=PresentationMotion.Damp(elbowEase,rest,rest<elbowEase?30:10,ActorMotionMath.Delta);
+                    RelaxArm(stanceBones[2],elbowEase*free);
+                    RelaxArm(stanceBones[3],elbowEase*free);
                 }
             }
             else if(plantFeet&&actor?.GroundedPose==true)ApplyCrouch(actor.CrouchBlend);
@@ -84,8 +85,14 @@ namespace Era
             var target=transform.TransformDirection(new Vector3(side*.29f,-1,-.04f));
             var rotate=Quaternion.FromToRotation(elbow.position-arm.position,target);
             arm.rotation=Quaternion.Slerp(Quaternion.identity,rotate,weight*.83f)*arm.rotation;
+            var hand=arm==stanceBones[2]?leftWrist:rightWrist;
+            if(hand==null)return;
+            var forearm=transform.TransformDirection(new Vector3(side*.04f,-1,.27f));
+            var bend=Quaternion.FromToRotation(hand.position-elbow.position,forearm);
+            elbow.rotation=Quaternion.Slerp(Quaternion.identity,bend,weight*.72f)*elbow.rotation;
         }
-        Transform leftElbow,rightElbow;
+        Transform leftElbow,rightElbow,leftWrist,rightWrist;
+        float elbowEase;
 
         public void PlantFeet(float crouch=0)
         {
@@ -105,7 +112,8 @@ namespace Era
             {
                 traversal=new HeroTraversalPose(hero);
                 leftElbow=actor.Bone("lowerarm.l");rightElbow=actor.Bone("lowerarm.r");
-                stanceBones=new[]{hero.spine,hero.head,hero.leftArm,hero.rightArm,hero.leftThigh,hero.leftKnee,l,hero.rightThigh,hero.rightKnee,r};
+                leftWrist=actor.Bone("hand.l");rightWrist=actor.Bone("hand.r");
+                stanceBones=new[]{hero.spine,hero.head,hero.leftArm,hero.rightArm,hero.leftThigh,hero.leftKnee,l,hero.rightThigh,hero.rightKnee,r,leftElbow,rightElbow};
                 stanceRotations=new Quaternion[stanceBones.Length];
             }
             if(l!=null&&r!=null){leftSole=Quaternion.Inverse(transform.rotation)*l.rotation;rightSole=Quaternion.Inverse(transform.rotation)*r.rotation;solesBound=true;}

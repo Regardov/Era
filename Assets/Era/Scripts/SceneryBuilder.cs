@@ -107,7 +107,10 @@ namespace Era
             public GameObject Save(string name,Transform parent,Material material,Vector3 offset=default,bool shadows=true)
             {
                 if(v.Count==0)return null;
-                var mesh=new Mesh{name=name,indexFormat=v.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetColors(colors);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();mesh.RecalculateTangents();mesh.RecalculateBounds();
+                var mesh=new Mesh{name=name,indexFormat=v.Count>65535?IndexFormat.UInt32:IndexFormat.UInt16};mesh.SetVertices(v);mesh.SetUVs(0,uv);mesh.SetColors(colors);mesh.SetTriangles(triangles,0);mesh.RecalculateNormals();
+                // Only the normal-mapped and leaf shaders use tangent space.
+                string shader=material.shader.name;
+                if(shader=="Era/Realm Surface"||shader=="Era/Realm Leaves")mesh.RecalculateTangents();
                 var go=new GameObject(name);go.transform.SetParent(parent,false);go.transform.localPosition=offset;go.AddComponent<MeshFilter>().sharedMesh=mesh;
                 var renderer=go.AddComponent<MeshRenderer>();renderer.sharedMaterial=material;renderer.shadowCastingMode=shadows?ShadowCastingMode.On:ShadowCastingMode.Off;
                 return go;
@@ -203,6 +206,7 @@ namespace Era
                 if(i%3==0)d.Leaf(p,direction,side,length,length*.30f,tint);else d.Maple(p,direction,side,length,tint);
             }
             var material=new Material(Shader.Find("Era/Realm Leaves")){name="Autumn leaf grain / "+variant,mainTexture=Resources.Load<Texture2D>("Textures/LeafDetail")};
+            material.SetFloat("_InteractivePile",1);
             return d.Save("Autumn maple and birch handful / "+variant,parent,material);
         }
         public static GameObject TreePreview(Transform parent,bool conifer)
@@ -276,7 +280,7 @@ namespace Era
             for(int r=0;r<6;r++)
             {
                 float a=r*Mathf.PI/3+angle,reach=Range(random,.7f,1.25f)*scale;
-                var root=WorldMap.OnGround(p.x+Mathf.Cos(a)*reach,p.z+Mathf.Sin(a)*reach)+Vector3.up*.025f;
+                var root=WorldMap.OnGround(p.x+Mathf.Cos(a)*reach,p.z+Mathf.Sin(a)*reach)-Vector3.up*.036f;
                 var knee=Vector3.Lerp(root,p,.65f)+Vector3.up*.23f*scale;
                 cell.bark.Branch(new[]{root-Vector3.up*.06f,knee,p+Vector3.up*.65f*scale},new[]{.025f*scale,.12f*scale,.20f*scale},bark,8);
             }

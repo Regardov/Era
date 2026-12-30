@@ -34,6 +34,10 @@ namespace Era
         Vector3[] positions;Quaternion[] rotations;
         Transform leftClavicle,rightClavicle,leftUpper,rightUpper,leftElbow,rightElbow,leftHand,rightHand,quiver;
         Transform[] cape=new Transform[6];
+        Transform bow;
+        Vector3 upperTip, lowerTip;
+        Vector3[] casePoints;
+        bool tipsBound;
         Spring body,cloth,clothTip,quiverSpring;
         struct FootContact {public bool active;public Vector3 anchor;public Quaternion rootRotation;}
         FootContact leftContact,rightContact;
@@ -61,6 +65,48 @@ namespace Era
             leftUpper=actor.Bone("UpperArm.L");leftElbow=actor.Bone("Forearm.L");leftHand=actor.Bone("Hand.L");
             rightUpper=actor.Bone("UpperArm.R");rightElbow=actor.Bone("Forearm.R");rightHand=actor.Bone("Hand.R");
             quiver=actor.Bone("QuiverAttach");
+            bow=actor.Bone("BowRoot");
+            // Cache the rigid case in mount space. Its brass lip and the five
+            // arrows follow the same bone, including during a low slide.
+            if(quiver!=null)foreach(var skin in actor.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if(skin.name!="Quiver_Case")continue;
+                var mesh=new Mesh();
+                skin.BakeMesh(mesh,true);
+                casePoints=mesh.vertices;
+                var local=quiver.worldToLocalMatrix*skin.transform.localToWorldMatrix;
+                for(int i=0;i<casePoints.Length;i++)casePoints[i]=local.MultiplyPoint3x4(casePoints[i]);
+                if(Application.isPlaying)Destroy(mesh);else DestroyImmediate(mesh);
+                break;
+            }
+            // Store just the endpoints in grip space. The relaxed bow is rigid,
+            // so the slide can clear the floor without baking a mesh per frame.
+            if(bow!=null)foreach(var renderer in actor.bowRenderers)
+            {
+                if(!(renderer is SkinnedMeshRenderer skin)||skin.name!="Bow_Wood")continue;
+                var mesh=new Mesh();
+                skin.BakeMesh(mesh,true);
+                var points=mesh.vertices;
+                if(points.Length>1)
+                {
+                    Vector3 Far(Vector3 p)
+                    {
+                        var result=p;float maximum=0;
+                        foreach(var point in points)
+                        {
+                            float d=(point-p).sqrMagnitude;
+                            if(d>maximum){maximum=d;result=point;}
+                        }
+                        return result;
+                    }
+                    var a=Far(points[0]);var b=Far(a);
+                    upperTip=bow.InverseTransformPoint(skin.transform.TransformPoint(a));
+                    lowerTip=bow.InverseTransformPoint(skin.transform.TransformPoint(b));
+                    tipsBound=true;
+                }
+                if(Application.isPlaying)Destroy(mesh);else DestroyImmediate(mesh);
+                break;
+            }
             string[] capeNames={"Cape1.L","Cape2.L","Cape1.C","Cape2.C","Cape1.R","Cape2.R"};
             for(int i=0;i<cape.Length;i++)cape[i]=actor.Bone(capeNames[i]);
             changed=new[]{actor.pelvis,actor.spine,actor.chest,actor.head,leftClavicle,rightClavicle,
@@ -309,6 +355,21 @@ namespace Era
                 AimError=Mathf.Abs(Mathf.DeltaAngle(yaw+aimOffset,aimYaw));
             }
             else {GripError=0;AimError=0;}
+            // Roll the grip towards level only while the free hand carries
+            // the bow. Shooting and nock IK always retain their own orientation.
+            float skid=GameData.SlideWeight(p.slideTime);
+            if(tipsBound&&skid>0&&aimWeight<=.01f&&overridden<=.01f)
+            {
+                var a=bow.TransformPoint(upperTip);var b=bow.TransformPoint(lowerTip);
+                var low=Mathf.Min(root.InverseTransformPoint(a).y,root.InverseTransformPoint(b).y);
+                var horizontal=Vector3.ProjectOnPlane(b-a,root.up);
+                if(low<.20f&&horizontal.sqrMagnitude>.0001f)
+                {
+                    float blend=skid*Mathf.SmoothStep(0,1,(.2f-low)/.22f);
+                    var level=Quaternion.FromToRotation(b-a,horizontal);
+                    leftHand.rotation=Quaternion.Slerp(Quaternion.identity,level,blend)*leftHand.rotation;
+                }
+            }
             // Preserve both authored ankle targets while the pelvis banks.
             FootPlantError=0;LeftPlanted=RightPlanted=false;
             if(weight>0&&(actor.animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer.Locomotion")||actor.animator.GetCurrentAnimatorStateInfo(0).IsName("Base Layer.Archer_Land")))
@@ -330,12 +391,39 @@ namespace Era
             {
                 float offset=(i-1)*.8f;
                 float flutter=(.18f+run*1.1f)*Mathf.Sin(phase*1.1f+offset)*equipmentWeight*clothIntensity;
-                float lift=Mathf.Lerp(actor.CrouchBlend*6,48,GameData.SlideWeight(p.slideTime));
+                float sliding=GameData.SlideWeight(p.slideTime);
+                float lift=Mathf.Lerp(actor.CrouchBlend*7,78,sliding);
                 Rotate(cape[2*i],new Vector3(fabric.x+flutter+lift,fabric.y*.4f,fabric.z*.55f));
-                Rotate(cape[2*i+1],new Vector3(tipFabric.x+flutter*1.6f,tipFabric.y,tipFabric.z*(.8f+offset*.06f)));
+                Rotate(cape[2*i+1],new Vector3(tipFabric.x+flutter*1.6f+26*sliding,tipFabric.y,tipFabric.z*(.8f+offset*.06f)));
+                if(sliding>0 && cape[2*i]!=null)cape[2*i].position+=root.TransformVector(new Vector3(0,.095f,-.062f))*sliding;
             }
             var rigid=quiverSpring.Step(new Vector3(Mathf.Clamp(forwardAcceleration*.06f,-1,1)+air*.15f,-turnRate*.005f,turnRate*.003f)*equipmentWeight,5.5f,dt,quiverLimit);
             Rotate(quiver,rigid);
+            if(skid>0 && casePoints!=null)ClearCase(root,skid);
+        }
+
+        void ClearCase(Transform root,float weight)
+        {
+            // Pivot across the back, keeping the attachment point fixed.
+            var local=root.worldToLocalMatrix*quiver.localToWorldMatrix;
+            Vector3 bottom=Vector3.up;
+            foreach(var point in casePoints)
+            {
+                var sample=local.MultiplyPoint3x4(point);
+                if(sample.y<bottom.y)bottom=sample;
+            }
+            const float floor=.045f;
+            if(bottom.y>=floor)return;
+            var pivot=root.InverseTransformPoint(quiver.position);
+            var lever=bottom-pivot;
+            float radius=lever.magnitude;
+            if(radius<.01f)return;
+            float target=Mathf.Asin(Mathf.Clamp((floor-pivot.y)/radius,-1,1));
+            float start=Mathf.Asin(Mathf.Clamp(lever.y/radius,-1,1));
+            var axis=Vector3.Cross(lever,Vector3.up);
+            if(axis.sqrMagnitude<.00001f)axis=Vector3.forward;
+            var turn=Quaternion.AngleAxis(Mathf.Min(55*weight,(target-start)*Mathf.Rad2Deg),root.TransformDirection(axis.normalized));
+            quiver.rotation=turn*quiver.rotation;
         }
     }
 }

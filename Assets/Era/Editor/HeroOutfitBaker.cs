@@ -14,7 +14,7 @@ namespace Era.Editor
         const string Source = "ArtSource/Characters/Outfits034/";
 #pragma warning disable CS0649
         [Serializable] sealed class Dye { public string key, hex; }
-        [Serializable] sealed class Patch { public string hex, edit; public int first, count; }
+        [Serializable] sealed class Patch { public string name, hex, edit; public int first, count; }
         [Serializable] sealed class Vertex { public float[] p, w; public int[] j; }
         [Serializable] sealed class Garment
         {
@@ -123,7 +123,13 @@ namespace Era.Editor
                         vertices[i].y = 1.04f + (vertices[i].y - 1.04f) * .55f;
                         vertices[i].z += .036f;
                     }
-                    if (patch.edit == "nose") vertices[i].z = .126f + (vertices[i].z - .126f) * .65f;
+                    if (patch.edit == "lip") vertices[i].z -= .013f;
+                    if (patch.edit == "socket") vertices[i].z -= .035f;
+                    if (patch.edit == "nose")
+                    {
+                        vertices[i].z = .113f + (vertices[i].z - .126f) * .47f;
+                        vertices[i].y = 1.914f + (vertices[i].y - 1.931f) * .72f;
+                    }
                 }
                 for (int i = patch.first; i < patch.first + patch.count; i += 3)
                 {
@@ -149,6 +155,20 @@ namespace Era.Editor
             var weights = data.vertices.Select(v => Weight(v, map)).ToArray();
             var tints = new Color[points.Length];
             Paint(data.sections, tints);
+            var lids = new bool[points.Length];
+            var finishes = new Vector2[points.Length];
+            foreach (var part in data.sections)
+            {
+                bool lid = part.name.StartsWith("Blink /", StringComparison.Ordinal);
+                bool gilt = part.hex == "C28D48" || part.hex == "F3CC7A";
+                bool crystal = part.name.Contains("cabochon") || part.name.Contains("Iris");
+                var finish = gilt ? new Vector2(.42f, .44f) : crystal ? new Vector2(.45f, .13f) : new Vector2(.22f, .01f);
+                for (int j = part.first; j < part.first + part.count; j++)
+                {
+                    lids[j] = lid;
+                    finishes[j] = finish;
+                }
+            }
             var vertices = src.vertices;
             var normals = src.normals;
             var colors = src.colors;
@@ -157,6 +177,8 @@ namespace Era.Editor
             var joints = src.boneWeights;
             var tangents = src.tangents;
             int start = src.vertexCount, total = start + data.triangles.Length;
+            var blink = new Vector3[total];
+            var raise = toLocal.MultiplyVector(Vector3.forward * (.037f * scale));
             if (vertices.Length != start || joints.Length != start || normals.Length != start)
                 throw new InvalidDataException("Invalid skin channels for " + data.hero);
             Paint(data.ranges, colors);
@@ -176,7 +198,8 @@ namespace Era.Editor
                     vertices[first + k] = points[j];
                     joints[first + k] = weights[j];
                     colors[first + k] = tints[j];
-                    surface[first + k] = new Vector2(.27f, .12f);
+                    surface[first + k] = finishes[j];
+                    if (lids[j]) blink[first + k] = raise;
                 }
                 var cross = Vector3.Cross(vertices[first + 1] - vertices[first], vertices[first + 2] - vertices[first]);
                 if (!(cross.sqrMagnitude > 1e-20f)) throw new InvalidDataException("Degenerate trim " + i);
@@ -219,6 +242,8 @@ namespace Era.Editor
                     result.AddBlendShapeFrame(src.GetBlendShapeName(i), src.GetBlendShapeFrameWeight(i, f), dv, dn, dt);
                 }
             }
+            if (!blink.Any(v => v.sqrMagnitude > 0)) throw new InvalidDataException("Missing eyelids on " + data.hero);
+            result.AddBlendShapeFrame("Blink", 100, blink, null, null);
             result.RecalculateBounds();
             return result;
         }

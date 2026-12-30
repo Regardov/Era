@@ -30,9 +30,12 @@ namespace Era
             }
             return encounterRandom.NextDouble()<Mathf.Min(.55f,.2f+State.stage*.03f+State.wave*.02f)?Advanced[encounterRandom.Next(Advanced.Length)]:Common[encounterRandom.Next(Common.Length)];
         }
+        readonly List<EnemyState> enemyStep = new List<EnemyState>(GameData.MaxEnemies);
         void TickEnemies(float dt)
         {
-            foreach(var e in new List<EnemyState>(State.enemies))
+            // Retaliation and summons can change the live list during a step.
+            enemyStep.Clear();enemyStep.AddRange(State.enemies);
+            foreach(var e in enemyStep)
             {
                 if(!State.enemies.Contains(e))continue;
                 e.contactTimer=Mathf.Max(0,e.contactTimer-dt);e.recovery=Mathf.Max(0,e.recovery-dt);
@@ -104,19 +107,16 @@ namespace Era
                 {var minion=SpawnEnemy(e.kind==EnemyKind.Necromancer?EnemyKind.Skeleton:EnemyKind.Slime);minion.summonGeneration=1;minion.position=WorldMap.Resolve(e.position,Quaternion.Euler(0,n*360f/amount,0)*Vector3.forward*2.5f,.5f);minion.position.y=WorldMap.Ground(minion.position);minion.spawnGrace=.7f;}
                 Effect(12,e.position,3,FeedbackStyle.Summon);return;
             }
-            float reach=EnemyCatalog.Reach(e.kind);
-            Vector3 origin=e.position;
-            if(e.attackStyle==4){float dive=Vector3.ProjectOnPlane(e.attackPosition-e.position,Vector3.up).magnitude;e.position=MoveEnemyBody(e,e.attackDirection*Mathf.Min(4,dive));e.position.y=WorldMap.Ground(e.position)+.7f;origin=e.position;reach=2.4f;}
+            var shape=new StrikeFootprint(State,e);
+            var origin=shape.origin;
+            if(e.attackStyle==4)e.position=origin;
+            float reach=shape.reach;
             Vector3 end=origin+e.attackDirection*reach;
             foreach(var p in State.players)
             {
                 if(p.downed||p.eliminated)continue;
-                Vector3 delta=p.position-origin;float height=p.position.y-WorldMap.Ground(p.position);delta.y=0;
-                // Attacks use the locked direction and actual weapon/body segment; sidestepping the windup works.
-                bool inShape=e.attackStyle==3?
-                    Vector3.ProjectOnPlane(p.position-e.attackPosition,Vector3.up).sqrMagnitude<9:
-                    SegmentDistance(origin+Vector3.up*.9f,end+Vector3.up*.9f,p.position+Vector3.up*.9f)<.9f+EnemyRadius(e)*.3f&&Vector3.Dot(delta.normalized,e.attackDirection)>-.1f;
-                if(inShape&&height<(e.attackStyle==4?2.4f:1.3f))
+                float height=p.position.y-WorldMap.Ground(p.position);
+                if(shape.Contains(p.position)&&height<(e.attackStyle==4?2.4f:1.3f))
                     DamagePlayer(p,e.damage,e.position,e.kind==EnemyKind.Warden?DamageCause.BossStrike:e.eliteShrine>=0?DamageCause.Elite:DamageCause.Enemy);
             }
             if(e.attackStyle==3){Effect(5,e.attackPosition,3);if(e.kind==EnemyKind.StoneGolem)Hazard(e.attackPosition,3,.25f,e.damage*.5f,4,cause:DamageCause.Enemy);}
